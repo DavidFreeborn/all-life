@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>The Tree of Life · An illustrated atlas of living organisms</title>
+    <title>The Tree of Life · An illustrated atlas of evolution</title>
     <meta
       name="description"
-      content="Explore the evolutionary relationships of 390 living species. Follow branches from bacteria to birds, search by common or scientific name and compare any two lineages."
+      content="Trace the ancestry of living and extinct species. Explore a branching or circular tree, find fossils and compare two species back to their last shared branch."
     />
     <meta name="author" content="David Freeborn" />
     <meta name="theme-color" content="#faf9f4" />
@@ -14,21 +14,19 @@
     <meta property="og:title" content="The Tree of Life" />
     <meta
       property="og:description"
-      content="Explore an illustrated tree of 390 living species and trace their shared ancestry."
+      content="Explore the evolutionary tree of living and extinct species and trace their shared ancestry."
     />
     <meta property="og:image" content="https://davidfreeborn.github.io/all-life/preview.png" />
     <meta property="og:type" content="website" />
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
-    <link
-      rel="preload"
-      href="fonts/eb-garamond-v33-normal-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link rel="stylesheet" href="style.css" />
-    <script defer src="data.js"></script>
-    <script defer src="app.js"></script>
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script defer src="data.js?v=2"></script>
+    <script defer src="catalog.js?v=2"></script>
+    <script defer src="silhouettes.js?v=2"></script>
+    <script defer src="media.js?v=2"></script>
+    <script defer src="catalogue.js?v=2"></script>
+    <script defer src="tree-view.js?v=2"></script>
+    <script defer src="app.js?v=2"></script>
   </head>
   <body>
     <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -68,6 +66,22 @@
       <symbol id="list" viewBox="0 0 24 24">
         <path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5" />
       </symbol>
+      <symbol id="branch" viewBox="0 0 24 24">
+        <path d="M2 12h5m0-6v12m0-12h12M7 18h6m0-4v7m0-7h6m-6 7h6" />
+        <circle cx="20" cy="6" r="1.5" />
+        <circle cx="20" cy="14" r="1.5" />
+        <circle cx="20" cy="21" r="1.5" />
+      </symbol>
+      <symbol id="ring" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3.1" />
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M12 2.5v6M12 15.5v6M2.5 12h6M15.5 12h6M5.5 5.5l4 4M14.5 14.5l4 4m0-13-4 4m-5 5-4 4" />
+      </symbol>
+      <symbol id="fossil" viewBox="0 0 24 24">
+        <path
+          d="M21 15a9.7 9.7 0 1 0-9 6c4 0 7-3 7-7a6.6 6.6 0 0 0-6.5-6.5 5 5 0 0 0-5 5 4 4 0 0 0 4 4 3 3 0 0 0 3-3 2 2 0 0 0-2-2 1.5 1.5 0 0 0-1.5 1.5M5 6l3.8 3.1M3 13l4.5-.5M11.8 2.3l.7 5.2M5.7 18.5l3.6-3M17.9 4.7 16 8.4M12 16.5l1 4.3"
+        />
+      </symbol>
     </svg>
     <main id="atlas">
       <header>
@@ -97,7 +111,18 @@
       </header>
       <div id="workspace">
         <section id="map" aria-label="Evolutionary tree">
-          <nav id="crumbs" aria-label="Current branch"></nav>
+          <div id="maptop">
+            <nav id="crumbs" aria-label="Current branch"></nav>
+            <div class="views" role="group" aria-label="Diagram layout">
+              <button id="treeMode" aria-pressed="true" title="Branching tree">
+                <svg><use href="#branch" /></svg>Tree
+              </button>
+              <button id="circleMode" aria-pressed="false" title="Circular tree">
+                <svg><use href="#ring" /></svg>Circle
+              </button>
+            </div>
+          </div>
+          <div id="pickBanner" role="status" hidden></div>
           <div
             id="plot"
             tabindex="0"
@@ -105,9 +130,8 @@
             aria-label="Interactive evolutionary tree"
             aria-describedby="instructions"
           >
-            <svg id="drawing" aria-hidden="true"></svg>
-            <div id="labels"></div>
-            <div id="tip" role="tooltip" hidden></div>
+            <div id="scene"></div>
+            <div id="notice" role="status" hidden></div>
           </div>
           <div id="controls">
             <div class="zoom">
@@ -122,9 +146,12 @@
                 <svg><use href="#fit" /></svg>
               </button>
             </div>
-            <span id="hint">Select a branch to explore</span>
+            <span id="hint"></span>
+            <button id="extinct">
+              <svg><use href="#fossil" /></svg>Extinct
+            </button>
             <button id="browse">
-              <svg><use href="#list" /></svg>Index
+              <svg><use href="#list" /></svg>Browse<span> species</span>
             </button>
           </div>
         </section>
@@ -132,9 +159,9 @@
       </div>
       <span class="sr" id="status" aria-live="polite"></span>
       <p class="sr" id="instructions">
-        Follow the branches from the centre outwards. Tab to a labelled portrait or open the index for
-        the complete list. Use plus and minus to zoom, arrow keys to move and Home to fit the diagram.
-        Press Escape to move up.
+        Choose a group to open its branches. In Tree view read from left to right. In Circle view follow
+        the branches outwards. Use the plus and minus keys to zoom, the arrow keys to pan and Home to
+        fit. Escape returns to the parent branch. Press slash to search.
       </p>
     </main>
     <noscript
@@ -145,43 +172,108 @@
       <details id="methods" class="tool-methodology">
         <summary>Model and methodology</summary>
         <article>
-          <h2>The scope of the tree</h2>
+          <h2>Reading the tree</h2>
           <p>
-            This atlas shows a selection of 390 living species, from ocean bacteria to flowering plants.
-            Each line that reaches the rim ends in one species. The photographs pick out examples, and
-            the numbers count species in this collection. Familiar plants and vertebrates receive much
-            more space than their share of living diversity would warrant. Viruses fall outside the scope
-            of this tree of cellular life.
-          </p>
-          <h2>Reading a branch</h2>
-          <p>
-            The centre represents the common ancestry of the displayed group. Trace two lines inwards
-            until they join. The fork marks the smallest group in this diagram that contains both
-            species. Many intervening groups and extinct relatives are omitted. A fork with several
-            branches leaves their relative order open. In some places this keeps the diagram legible, in
-            others the evidence remains disputed.
+            Start with two familiar species. A kingfisher has wings and a crocodile has scales, but both
+            descend from the same branch of archosaurs.
+            <button class="link" data-pair="alcedo-atthis/crocodylus-niloticus">Compare the two</button>
+            and follow the blue and orange paths back to the green fork. Keep going towards the root and
+            you reach groups that also include turtles, mammals and eventually all cellular life.
           </p>
           <p>
-            Line lengths and angles make room for the branches and labels. They carry no information
-            about time, genetic distance or evolutionary progress. Colours help follow neighbouring
-            lines. A portrait represents an example within a group. The same species can illustrate
-            several nested groups. Select the portrait to open that branch, or zoom in to see more
-            individual species.
+            In Tree view the root is on the left. In Circle view it is at the centre. Each view shows a
+            selection of branches. A portrait stands for one member of a group. As you zoom in, two
+            examples from different branches within that group appear beside it. Select a group to open
+            it. The full lineage lists the intervening names that the drawing leaves out.
+          </p>
+          <p>
+            A fork represents shared ancestry. Where three or more branches meet, their relative order is
+            left open. This can reflect a gap in the evidence, disagreement among studies or a decision
+            to simplify the drawing. The angle and length of a line make room for names and carry no
+            information about evolutionary time.
+          </p>
+          <h2>What does a comparison tell us?</h2>
+          <p>
+            The last common ancestor of two species is the most recent ancestral population from which
+            both descend. The atlas finds the smallest group on its tree that contains both species. For
+            a well-resolved split, the fork represents that ancestral population. When the evidence
+            reaches only as far as a shared family or genus, the two lineages may have separated much
+            later.
+          </p>
+          <p>
+            Extinct species appear at the tips of branches. A fossil on a neighbouring branch can
+            preserve evidence about an ancestor’s anatomy even when the fossil species itself left no
+            living descendants. A dagger (†) marks a species recorded as extinct, or a group in which
+            every included species carries that mark. The absence of a dagger leaves the status open.
+          </p>
+          <p>
+            For selected forks, the notes give an age estimate or a minimum age, with a link to the
+            evidence. A fossil can establish that a group already existed by a particular date. A
+            molecular clock estimates when lineages separated by comparing changes in their DNA and
+            calibrating the rate of change against other evidence. Estimates depend on the data and the
+            model. Fossil intervals give the ages assigned to finds. They cannot establish the exact
+            dates when a species arose or died out.
+          </p>
+          <h2>Coverage and classification</h2>
+          <p>
+            The illustrated tree has <strong>455 species</strong> in 250 named groups, including 65
+            extinct species. It gives familiar plants and vertebrates much more space than their share of
+            diversity would warrant. The wider catalogue brings the total to
+            <strong>2,336,825 scientific names</strong>, including
+            <strong>182,172 marked extinct</strong>. The numbers on branches count names in this edition.
+            They include records below the branch even when the drawing leaves some of them out.
+          </p>
+          <p>
+            The illustrated branches follow published studies of evolutionary relationships. The
+            catalogue adds species using named groups from two classifications. A name in a
+            classification is often the best available guide to where a species belongs. Many such
+            placements have yet to be tested in a study of the species themselves.
+          </p>
+          <ul>
+            <li>
+              <a href="https://files.opentreeoflife.org/ott/ott3.7.3/">Open Tree Taxonomy 3.7.3</a>
+              supplies names and ranked groups. The catalogue includes species recorded in
+              <a href="https://browse.opentreeoflife.org/about/synthesis-release/v16.1"
+                >Open Tree synthesis 16.1</a
+              >. The search index uses the named classification. The atlas does not import every unnamed
+              fork from the synthesis.
+            </li>
+            <li>
+              The <a href="https://paleobiodb.org/">Paleobiology Database</a> supplies accepted species
+              recorded as extinct, their classifications and fossil intervals. The extract excludes
+              superseded names, trace fossils and form taxa identified by the database flags. The
+              <a href="https://paleobiodb.org/data1.2/taxa/list_doc.html">taxonomic records</a> were
+              retrieved on 12 December 2026. Select <i>Fossil record</i> for the current source entry and
+              its reference.
+            </li>
+            <li>
+              The atlas links each record to the most specific compatible group it recognises in the
+              illustrated tree. It retains intermediate ranks below that point, so two species can still
+              meet at their genus or family. The illustrated placements take precedence. On a matching
+              scientific name, the fossil record takes precedence over Open Tree for the remaining
+              entries. The catalogue uses
+              <a href="https://www.inaturalist.org/taxa">iNaturalist contributors’ taxonomy</a> for
+              additional English names.
+            </li>
+          </ul>
+          <p>
+            Each two-part scientific name is counted once. A species described under two names can
+            therefore appear twice, and two unrelated species with the same name can be conflated. The
+            sources also differ in age and coverage. For these reasons the totals describe the contents
+            of this atlas. They cannot tell us how many species have lived on Earth. Viruses fall outside
+            the scope of this tree of cellular life.
           </p>
           <h2>Common descent and the limits of a tree</h2>
           <p>
-            This is a hand-curated outline of published relationships, with some groups given familiar
-            English names. It follows the two-domain view of cellular ancestry. Eukaryotes, the organisms
-            whose cells typically contain a nucleus, descend from within the archaeal lineage. Their
-            mitochondria descend from bacteria that began living inside another cell. A single tree can
-            show the host lineage or these bacterial ancestors, but it cannot trace both at once. It
-            follows the host here.
+            The tree follows the two-domain view of cellular ancestry. Eukaryotes, the organisms whose
+            cells typically contain a nucleus, descend from within the archaeal lineage. Their
+            mitochondria descend from bacteria that began living inside another cell. The tree follows
+            the host lineage here. It cannot show both sets of ancestors at once.
           </p>
           <p>
             Similar limits arise when species interbreed or genes move between distant lineages. For
-            instance, ancient interbreeding makes it hard to resolve the order in which the lion, leopard
-            and jaguar lineages separated. Their three branches meet at one junction here. That leaves
-            the order unspecified and implies no simultaneous split.
+            instance, ancient interbreeding complicates the history of lions, leopards and jaguars. Their
+            branches meet at one junction here, leaving the order of the splits open.
           </p>
           <h2>Sources for the branches</h2>
           <ul>
@@ -215,23 +307,59 @@
               <a href="https://pubmed.ncbi.nlm.nih.gov/37104581/">placental mammals</a> and
               <a href="https://pubmed.ncbi.nlm.nih.gov/40128107/">big cats</a>.
             </li>
+            <li>
+              For the fossil branches, see the Royal Ontario Museum’s
+              <a href="https://burgess-shale.rom.on.ca/">Burgess Shale collection</a>, the Natural
+              History Museum’s accounts of
+              <a href="https://www.nhm.ac.uk/discover/prehistoric-fish-timeline.html"
+                >early vertebrates</a
+              >
+              and
+              <a href="https://www.nhm.ac.uk/discover/why-are-birds-the-only-surviving-dinosaurs.html"
+                >the evolution of birds</a
+              >, and the Smithsonian’s
+              <a href="https://humanorigins.si.edu/evidence/human-fossils/species"
+                >human fossil records</a
+              >. The order of the
+              <a href="https://www.nature.com/articles/nature21700">earliest dinosaur branches</a>
+              remains disputed. Ancient DNA helps place
+              <a href="https://pubmed.ncbi.nlm.nih.gov/17676977/">mammoths</a> and
+              <a href="https://www.nature.com/articles/nature12886">Neanderthals</a>.
+            </li>
           </ul>
           <h2>Names, images and credits</h2>
           <p>
             The Global Biodiversity Information Facility (GBIF) supplies the linked taxon records, orders
             and families where a species match is available. A record can be a synonym or have a
             different classification. Common names include descriptions for organisms without a widely
-            used English name. Each species also links to an overview for further reading. The
+            used English name. Each illustrated species also links to an overview for further reading.
+            The
             <a href="tree.txt">tree outline</a> and <a href="records.json">image and name records</a> are
             available for inspection.
           </p>
           <p>
-            The images come from Wikimedia Commons. They include photographs, microscopy and natural
-            history illustrations. Some micrographs use added colour. Select an image in the notes for
-            the full frame, creator, licence and original file. Images have been resized and converted to
-            WebP. The circular views crop them for display. Each retains its stated licence, including
-            the same terms for any share-alike adaptation.
+            The 455 illustrated entries use images from Wikimedia Commons. They include photographs,
+            microscopy and natural history illustrations. Fossil portraits include casts, skeletons and
+            reconstructions. Reconstructions show an interpretation of the animal or plant. Some
+            micrographs use added colour. Select an image in the notes for the full frame, creator,
+            licence and original file. Images have been resized and converted to WebP. The circular views
+            crop them for display. Each retains its stated licence, including the same terms for any
+            share-alike adaptation.
             <button class="link" id="credits">View all image credits</button>.
+          </p>
+          <p>
+            The catalogue also links to 4,193 public-domain silhouettes through
+            <a href="https://www.phylopic.org/articles/image-usage">PhyloPic</a>. Select a species to see
+            its silhouette credit. Outlines appear when a scientific name matches and the file is
+            available. A small branch or fossil symbol marks a record without an image.
+          </p>
+          <p>
+            The tree, names, comparisons and illustrated entries work locally. Viewing an entry with a
+            silhouette requests the file from PhyloPic. Two optional controls request outside
+            information. The photo search sends a scientific name to
+            <a href="https://www.inaturalist.org/">iNaturalist</a> and displays only CC0 photographs from
+            research-grade observations matching that name. The fossil record button requests the latest
+            entry from the Paleobiology Database using its taxon number.
           </p>
           <p>
             The illustrated trees of

@@ -62,6 +62,15 @@ def shared(first, second):
     return first
 for a,b,group in [
     ('alcedo-atthis','crocodylus-niloticus','archosaurs'),
+    ('alcedo-atthis','tyrannosaurus-rex','coelurosaurs'),
+    ('tyrannosaurus-rex','triceratops-horridus','dinosaurs'),
+    ('homo-neanderthalensis','homo-sapiens','neanderkin'),
+    ('homo-erectus','homo-sapiens','homo'),
+    ('elephas-maximus','mammuthus-primigenius','elephantini'),
+    ('mammuthus-primigenius','loxodonta-africana','elephants'),
+    ('raphus-cucullatus','columba-livia','pigeons'),
+    ('dimetrodon-grandis','homo-sapiens','synapsids'),
+    ('lepidodendron-aculeatum','lycopodium-clavatum','lycophytes'),
     ('panthera-tigris','panthera-uncia','tigercats'),
     ('panthera-leo','panthera-pardus','lioncats'),
     ('hippopotamus-amphibius','balaenoptera-musculus','whalehippo'),

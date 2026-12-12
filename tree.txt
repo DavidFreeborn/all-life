@@ -74,7 +74,6 @@
                     Polytrichum commune|Common haircap moss|Parallel ridges on the tiny leaves provide a large surface for photosynthesis.
                     Sphagnum palustre|Blunt-leaved bog moss|Large empty cells hold water like a sponge. Layers of partly decayed moss help build peat.
                 @vascular|Vascular plants|Tracheophyta|Sequoia sempervirens|Specialised tissues carry water and sugars through the plant. Strengthened water pipes also provide support, allowing tall stems to stand upright.
-                  Lycopodium clavatum|Stag’s-horn clubmoss|Long creeping stems send up small branching shoots. Upright cones release fine yellow spores.
                   @euphy|Ferns and seed plants|Euphyllophyta|Athyrium filix-femina|The ancestors of ferns and seed plants split from the clubmoss lineage before the first forests grew.
                     @ferns|Ferns|Polypodiopsida|Athyrium filix-femina|Ferns reproduce by spores. DNA comparisons place the jointed, narrow-leaved horsetails on this branch too.
                       Equisetum arvense|Field horsetail|Jointed green stems do most of the work of photosynthesis. Small leaves form a sheath at each joint.
@@ -164,7 +163,10 @@
                                   Carnegiea gigantea|Saguaro|Pleats in the stem expand after rain, allowing the cactus to store water.
                                   Dionaea muscipula|Venus flytrap|Two touches to sensitive hairs in quick succession usually trigger a trap to close.
                                   Beta vulgaris|Sea beet and beetroot|Beetroot, sugar beet and chard all descend from the same coastal species.
-
+                  Rhynia gwynne-vaughanii|Rhynia|Hot springs in what is now Scotland buried these branching stems in silica. Even the individual cells inside the stems survived as fossils.
+                  @lycophytes|Clubmosses and kin|Lycopodiophyta|Lycopodium clavatum|A single vein runs through each small leaf. Among their extinct relatives were trees that grew in the swamps that gave us coal.
+                    Lycopodium clavatum|Stag’s-horn clubmoss|Long creeping stems send up small branching shoots. Upright cones release fine yellow spores.
+                    Lepidodendron aculeatum|Scale tree|As the leaves fell away they left a regular pattern of diamond-shaped cushions on the trunk. The scales in its name are these leaf bases.
         @opis|Animals, fungi and kin|Opisthokonta|Amanita muscaria|Animals share a more recent ancestor with fungi than either shares with plants. A single beating tail at the back of a swimming cell is an ancestral feature of this group.
           @fungi|Fungi|Fungi|Amanita muscaria|Fungi release enzymes into their surroundings and absorb the materials that digestion frees. A mushroom is the spore-producing part of a much larger organism.
             Rhizopus stolonifer|Black bread mould|Long threads spread across bread and send up stalks bearing dark spheres full of spores.
@@ -252,76 +254,86 @@
                             Sepia officinalis|Common cuttlefish|A porous internal shell called the cuttlebone helps control buoyancy.
                             Architeuthis dux|Giant squid|Enormous eyes gather the faint light available in deep ocean water.
                             Euprymna scolopes|Hawaiian bobtail squid|It houses glowing bacteria in a light organ. Their glow masks the squid’s shadow when viewed from below.
+                        Dactylioceras commune|Yorkshire ammonite|Fine ribs run right across the outer edge of the shell. In the cliffs near Whitby, collectors find these coils inside hard, rounded stones.
                   @moult|Moulting animals|Ecdysozoa|Chrysiridia rhipheus|These animals repeatedly shed a tough outer layer as they grow. The new covering expands before it hardens.
                     Caenorhabditis elegans|Roundworm|Researchers have followed the fate of every cell in the developing body of this tiny soil worm.
-                    Hypsibius exemplaris|Water bear|Four pairs of short legs end in claws that grip submerged vegetation and other surfaces.
-                    @arthropods|Arthropods|Arthropoda|Danaus plexippus|Jointed limbs and an external skeleton give this branch its name. The same basic series of limbs has become antennae, jaws, claws and legs.
-                      @chelicerates|Spiders and kin|Chelicerata|Maratus volans|The first pair of appendages near the mouth forms pincers or fangs. Horseshoe crabs belong here alongside spiders and scorpions.
-                        Limulus polyphemus|Atlantic horseshoe crab|It can use its long tail as a lever to right itself after waves turn it over.
-                        Pandinus imperator|Emperor scorpion|The comb-like organs under the body sense textures and chemical traces on the ground.
-                        @spiders|Spiders|Araneae|Maratus volans|Spiders produce silk from structures called spinnerets. Even species that hunt without a web make silk for safety lines or egg cases.
-                          Maratus volans|Peacock spider|A male raises a coloured fan on his abdomen and waves his third pair of legs during courtship.
-                          Araneus diadematus|European garden spider|Vibrations along the spokes of its circular web tell the spider where an insect has landed.
-                          Argyroneta aquatica|Diving bell spider|It carries air underwater and stores it in a silk chamber among pond plants.
-                          Theraphosa blondi|Goliath birdeater|This large South American spider can brush irritating hairs from its abdomen in defence.
-                      @mandibles|Mandibulates|Mandibulata|Homarus gammarus|A pair of mouthparts called mandibles can cut, crush or grind food. A beetle and a lobster inherited them from a common ancestor.
-                        @myriapods|Myriapods|Myriapoda|Glomeris marginata|Centipedes carry one pair of legs on each walking segment. Most apparent segments of a millipede carry two pairs.
-                          Scolopendra gigantea|Amazonian giant centipede|Its first pair of trunk limbs forms curved claws used to seize prey.
-                          Glomeris marginata|Pill millipede|Interlocking plates let it roll into a tight ball that protects the underside.
-                        @pancrustacea|Crustaceans and insects|Pancrustacea|Grapsus grapsus|Insects nest within the wider crustacean lineage. Water fleas share a more recent ancestor with insects than either does with a spider.
-                          Daphnia magna|Water flea|Large branched antennae drive the jerky swimming movements that give water fleas their name.
-                          Lepas anatifera|Goose barnacle|This relative of crabs attaches to floating objects and sweeps food from the current with feathery legs.
-                          @malacostraca|Crabs and kin|Malacostraca|Grapsus grapsus|The basic body plan has separate regions for the head, chest and abdomen. It appears in animals as different as woodlice and mantis shrimps.
-                            Oniscus asellus|Common woodlouse|A crustacean on land, it shelters in damp places to keep the breathing surfaces beneath its abdomen moist.
-                            Odontodactylus scyllarus|Peacock mantis shrimp|Each independently moving eye contains several regions that view the same object from different angles.
-                            @decapods|Decapods|Decapoda|Grapsus grapsus|Five pairs of walking limbs give this group its name. The front pair often forms claws.
-                              Homarus gammarus|European lobster|The two claws differ in shape. One crushes hard food and the other cuts.
-                              Grapsus grapsus|Sally Lightfoot crab|Broad, flat bodies and pointed legs help these crabs grip wave-washed rocks.
-                              Pagurus bernhardus|Common hermit crab|A soft, curved abdomen fits inside an empty snail shell that the crab exchanges as it grows.
-                              Macrocheira kaempferi|Japanese spider crab|The long legs of a large adult can span more than three metres.
-                          @insects|Insects|Insecta|Danaus plexippus|An adult insect has three pairs of legs attached to the middle part of its body. Wings first evolved in this branch of the animal tree.
-                            @dragonflies|Dragonflies and damselflies|Odonata|Calopteryx splendens|Aquatic young catch prey with a rapidly extending lower lip. Adults hunt on the wing with two independently controlled pairs of wings.
-                              Calopteryx splendens|Banded demoiselle|A male displays a broad blue patch on each wing as he courts above slow streams.
-                              Anax imperator|Emperor dragonfly|Females insert eggs into water plants, where the young will begin life underwater.
-                            @fold|Wing-folding insects|Neoptera|Mantis religiosa|The ancestors of this branch could fold their wings back over the abdomen. Some descendants have since lost this ability or lost wings altogether.
-                              @poly|Grasshoppers and kin|Polyneoptera|Mantis religiosa|Many have leathery front wings that cover a broad, folding pair underneath. The group includes termites, which nest within the cockroaches.
-                                Mantis religiosa|European mantis|The head turns to follow moving objects while the folded front legs wait within reach.
-                                Locusta migratoria|Migratory locust|Crowding can change a locust’s colour and behaviour, turning solitary individuals into members of a travelling swarm.
-                                Pulchriphyllium bioculatum|Leaf insect|Flattened legs and a leaf-shaped abdomen help it disappear among foliage.
-                                Blattella germanica|German cockroach|The female carries a case of eggs at the end of her abdomen until shortly before they hatch.
-                              @hemiptera|True bugs and kin|Hemiptera|Graphosoma italicum|A jointed beak encloses fine piercing mouthparts. Many members drink plant sap.
-                                Graphosoma italicum|Striped shield bug|Its red and black stripes make it conspicuous on the flower heads of the carrot family.
-                                Gerris lacustris|Common pond skater|Water-repellent hairs spread the insect’s weight over the surface film of a pond.
-                                Magicicada septendecim|Periodical cicada|The young live underground feeding on roots before adults emerge together after seventeen years.
-                              @metamorph|Complete metamorphosis|Holometabola|Papilio machaon|Between the feeding larva and the adult comes a pupa. During this stage much of the animal’s body is reorganised.
-                                @hymenoptera|Bees, wasps and ants|Hymenoptera|Apis mellifera|Tiny hooks link the front and hind wings in flight. Social colonies evolved several times on this branch.
-                                  Apis mellifera|Western honey bee|A returning forager can communicate the direction and distance of food by dancing on the comb.
-                                  Bombus terrestris|Buff-tailed bumblebee|Its vibrating flight muscles can shake pollen from flowers that release it through tiny pores.
-                                  Atta cephalotes|Leafcutter ant|Workers carry leaf fragments underground to feed the fungus on which the colony depends.
-                                  Vespa crabro|European hornet|Workers chew wood fibres into pulp and build paper combs inside sheltered cavities.
-                                  Formica rufa|Southern wood ant|A mound of twigs and needles helps the colony regulate the temperature of its nest.
-                                @beetles|Beetles|Coleoptera|Coccinella septempunctata|Hardened front wings meet in a seam down the back. They protect the delicate flying wings folded beneath them.
-                                  Coccinella septempunctata|Seven-spot ladybird|The dark, spiny larvae feed on aphids, as do the familiar red adults.
-                                  Lucanus cervus|European stag beetle|Males use their enlarged jaws to wrestle rivals. The larvae spend years feeding on rotting wood.
-                                  Dynastes hercules|Hercules beetle|The male’s two long horns form a pincer that can lift an opponent from a branch.
-                                  Lampyris noctiluca|Common glow-worm|An adult female has no wings. She signals to flying males with green light from her abdomen.
-                                @flies|True flies|Diptera|Eristalis tenax|One pair of wings provides lift. The hind pair has become small balancing organs that sense rotation during flight.
-                                  Eristalis tenax|Drone fly|The adult resembles a honey bee. Its aquatic larva breathes through a long tube like a snorkel.
-                                  Musca domestica|Housefly|Spongy mouthparts soak up liquid food from surfaces.
-                                  Drosophila melanogaster|Common fruit fly|Fermenting fruit provides both the yeasts that its larvae eat and a place for females to lay eggs.
-                                @lepidoptera|Moths and butterflies|Lepidoptera|Chrysiridia rhipheus|Overlapping scales cover the wings. Some colours come from pigments and others from microscopic structures that reflect particular wavelengths.
-                                  Chrysiridia rhipheus|Madagascan sunset moth|Curved layers inside the wing scales reflect different colours as the viewing angle changes.
-                                  Actias luna|Luna moth|Twisted tails on the hind wings deflect the attention of hunting bats away from the body.
-                                  Acherontia atropos|Death’s-head hawkmoth|The adult can make a squeaking sound by moving air through its feeding apparatus.
-                                  @butterflies|Butterflies|Papilionoidea|Danaus plexippus|Butterflies are one branch of the moth family tree. Most fly by day and have antennae ending in a small club.
-                                    Papilio machaon|Old World swallowtail|A disturbed caterpillar pushes out a bright, forked scent organ from behind its head.
-                                    Pieris brassicae|Large white|The caterpillars often feed together on the leaves of cabbages and their relatives.
-                                    Polyommatus icarus|Common blue|Ants sometimes tend the caterpillars in exchange for sugary secretions.
-                                    @nymph|Brush-footed butterflies|Nymphalidae|Danaus plexippus|The front pair of legs is reduced, so adults often appear to stand on only four legs.
-                                      Danaus plexippus|Monarch butterfly|In eastern North America a single generation can travel to Mexico for the winter. Several generations make the return journey.
-                                      Aglais io|Peacock butterfly|When disturbed, the butterfly opens its dark folded wings to reveal four large eyespots.
-                                      Vanessa atalanta|Red admiral|A caterpillar folds a nettle leaf around itself with silk and feeds inside.
-                                      Morpho menelaus|Menelaus blue morpho|Microscopic ridges on the upper wing scales reflect intense blue light. The underside is patterned in brown.
+                    @panarthro|Arthropods and kin|Panarthropoda|Anomalocaris canadensis|The legs of a velvet worm are soft lobes. A beetle walks on jointed tubes of rigid cuticle. Both inherit a series of paired limbs along the body.
+                      Hypsibius exemplaris|Water bear|Four pairs of short legs end in claws that grip submerged vegetation and other surfaces.
+                      Hallucigenia sparsa|Hallucigenia|The first reconstruction put this animal upside down. Paired claws at the ends of the soft legs later showed which side faced the seabed.
+                      Anomalocaris canadensis|Anomalocaris|A fossil of one curved feeding appendage was once described as a shrimp. Whole specimens revealed two such limbs in front of a round mouth.
+                      @arthropods|Arthropods|Arthropoda|Danaus plexippus|Jointed limbs and an external skeleton give this branch its name. The same basic series of limbs has become antennae, jaws, claws and legs.
+                        @chelicerates|Spiders and kin|Chelicerata|Maratus volans|The first pair of appendages near the mouth forms pincers or fangs. Horseshoe crabs belong here alongside spiders and scorpions.
+                          Limulus polyphemus|Atlantic horseshoe crab|It can use its long tail as a lever to right itself after waves turn it over.
+                          Pandinus imperator|Emperor scorpion|The comb-like organs under the body sense textures and chemical traces on the ground.
+                          @spiders|Spiders|Araneae|Maratus volans|Spiders produce silk from structures called spinnerets. Even species that hunt without a web make silk for safety lines or egg cases.
+                            Maratus volans|Peacock spider|A male raises a coloured fan on his abdomen and waves his third pair of legs during courtship.
+                            Araneus diadematus|European garden spider|Vibrations along the spokes of its circular web tell the spider where an insect has landed.
+                            Argyroneta aquatica|Diving bell spider|It carries air underwater and stores it in a silk chamber among pond plants.
+                            Theraphosa blondi|Goliath birdeater|This large South American spider can brush irritating hairs from its abdomen in defence.
+                          Eurypterus remipes|Sea scorpion|The last pair of limbs widened into paddles. Fossils from New York often preserve the outlines of these oars against the rock.
+                        @mandibles|Mandibulates|Mandibulata|Homarus gammarus|A pair of mouthparts called mandibles can cut, crush or grind food. A beetle and a lobster inherited them from a common ancestor.
+                          @myriapods|Myriapods|Myriapoda|Glomeris marginata|Centipedes carry one pair of legs on each walking segment. Most apparent segments of a millipede carry two pairs.
+                            Scolopendra gigantea|Amazonian giant centipede|Its first pair of trunk limbs forms curved claws used to seize prey.
+                            Glomeris marginata|Pill millipede|Interlocking plates let it roll into a tight ball that protects the underside.
+                          @pancrustacea|Crustaceans and insects|Pancrustacea|Grapsus grapsus|Insects nest within the wider crustacean lineage. Water fleas share a more recent ancestor with insects than either does with a spider.
+                            Daphnia magna|Water flea|Large branched antennae drive the jerky swimming movements that give water fleas their name.
+                            Lepas anatifera|Goose barnacle|This relative of crabs attaches to floating objects and sweeps food from the current with feathery legs.
+                            @malacostraca|Crabs and kin|Malacostraca|Grapsus grapsus|The basic body plan has separate regions for the head, chest and abdomen. It appears in animals as different as woodlice and mantis shrimps.
+                              Oniscus asellus|Common woodlouse|A crustacean on land, it shelters in damp places to keep the breathing surfaces beneath its abdomen moist.
+                              Odontodactylus scyllarus|Peacock mantis shrimp|Each independently moving eye contains several regions that view the same object from different angles.
+                              @decapods|Decapods|Decapoda|Grapsus grapsus|Five pairs of walking limbs give this group its name. The front pair often forms claws.
+                                Homarus gammarus|European lobster|The two claws differ in shape. One crushes hard food and the other cuts.
+                                Grapsus grapsus|Sally Lightfoot crab|Broad, flat bodies and pointed legs help these crabs grip wave-washed rocks.
+                                Pagurus bernhardus|Common hermit crab|A soft, curved abdomen fits inside an empty snail shell that the crab exchanges as it grows.
+                                Macrocheira kaempferi|Japanese spider crab|The long legs of a large adult can span more than three metres.
+                            @insects|Insects|Insecta|Danaus plexippus|An adult insect has three pairs of legs attached to the middle part of its body. Wings first evolved in this branch of the animal tree.
+                              @dragonflies|Dragonflies and damselflies|Odonata|Calopteryx splendens|Aquatic young catch prey with a rapidly extending lower lip. Adults hunt on the wing with two independently controlled pairs of wings.
+                                Calopteryx splendens|Banded demoiselle|A male displays a broad blue patch on each wing as he courts above slow streams.
+                                Anax imperator|Emperor dragonfly|Females insert eggs into water plants, where the young will begin life underwater.
+                              @fold|Wing-folding insects|Neoptera|Mantis religiosa|The ancestors of this branch could fold their wings back over the abdomen. Some descendants have since lost this ability or lost wings altogether.
+                                @poly|Grasshoppers and kin|Polyneoptera|Mantis religiosa|Many have leathery front wings that cover a broad, folding pair underneath. The group includes termites, which nest within the cockroaches.
+                                  Mantis religiosa|European mantis|The head turns to follow moving objects while the folded front legs wait within reach.
+                                  Locusta migratoria|Migratory locust|Crowding can change a locust’s colour and behaviour, turning solitary individuals into members of a travelling swarm.
+                                  Pulchriphyllium bioculatum|Leaf insect|Flattened legs and a leaf-shaped abdomen help it disappear among foliage.
+                                  Blattella germanica|German cockroach|The female carries a case of eggs at the end of her abdomen until shortly before they hatch.
+                                @hemiptera|True bugs and kin|Hemiptera|Graphosoma italicum|A jointed beak encloses fine piercing mouthparts. Many members drink plant sap.
+                                  Graphosoma italicum|Striped shield bug|Its red and black stripes make it conspicuous on the flower heads of the carrot family.
+                                  Gerris lacustris|Common pond skater|Water-repellent hairs spread the insect’s weight over the surface film of a pond.
+                                  Magicicada septendecim|Periodical cicada|The young live underground feeding on roots before adults emerge together after seventeen years.
+                                @metamorph|Complete metamorphosis|Holometabola|Papilio machaon|Between the feeding larva and the adult comes a pupa. During this stage much of the animal’s body is reorganised.
+                                  @hymenoptera|Bees, wasps and ants|Hymenoptera|Apis mellifera|Tiny hooks link the front and hind wings in flight. Social colonies evolved several times on this branch.
+                                    Apis mellifera|Western honey bee|A returning forager can communicate the direction and distance of food by dancing on the comb.
+                                    Bombus terrestris|Buff-tailed bumblebee|Its vibrating flight muscles can shake pollen from flowers that release it through tiny pores.
+                                    Atta cephalotes|Leafcutter ant|Workers carry leaf fragments underground to feed the fungus on which the colony depends.
+                                    Vespa crabro|European hornet|Workers chew wood fibres into pulp and build paper combs inside sheltered cavities.
+                                    Formica rufa|Southern wood ant|A mound of twigs and needles helps the colony regulate the temperature of its nest.
+                                  @beetles|Beetles|Coleoptera|Coccinella septempunctata|Hardened front wings meet in a seam down the back. They protect the delicate flying wings folded beneath them.
+                                    Coccinella septempunctata|Seven-spot ladybird|The dark, spiny larvae feed on aphids, as do the familiar red adults.
+                                    Lucanus cervus|European stag beetle|Males use their enlarged jaws to wrestle rivals. The larvae spend years feeding on rotting wood.
+                                    Dynastes hercules|Hercules beetle|The male’s two long horns form a pincer that can lift an opponent from a branch.
+                                    Lampyris noctiluca|Common glow-worm|An adult female has no wings. She signals to flying males with green light from her abdomen.
+                                  @flies|True flies|Diptera|Eristalis tenax|One pair of wings provides lift. The hind pair has become small balancing organs that sense rotation during flight.
+                                    Eristalis tenax|Drone fly|The adult resembles a honey bee. Its aquatic larva breathes through a long tube like a snorkel.
+                                    Musca domestica|Housefly|Spongy mouthparts soak up liquid food from surfaces.
+                                    Drosophila melanogaster|Common fruit fly|Fermenting fruit provides both the yeasts that its larvae eat and a place for females to lay eggs.
+                                  @lepidoptera|Moths and butterflies|Lepidoptera|Chrysiridia rhipheus|Overlapping scales cover the wings. Some colours come from pigments and others from microscopic structures that reflect particular wavelengths.
+                                    Chrysiridia rhipheus|Madagascan sunset moth|Curved layers inside the wing scales reflect different colours as the viewing angle changes.
+                                    Actias luna|Luna moth|Twisted tails on the hind wings deflect the attention of hunting bats away from the body.
+                                    Acherontia atropos|Death’s-head hawkmoth|The adult can make a squeaking sound by moving air through its feeding apparatus.
+                                    @butterflies|Butterflies|Papilionoidea|Danaus plexippus|Butterflies are one branch of the moth family tree. Most fly by day and have antennae ending in a small club.
+                                      Papilio machaon|Old World swallowtail|A disturbed caterpillar pushes out a bright, forked scent organ from behind its head.
+                                      Pieris brassicae|Large white|The caterpillars often feed together on the leaves of cabbages and their relatives.
+                                      Polyommatus icarus|Common blue|Ants sometimes tend the caterpillars in exchange for sugary secretions.
+                                      @nymph|Brush-footed butterflies|Nymphalidae|Danaus plexippus|The front pair of legs is reduced, so adults often appear to stand on only four legs.
+                                        Danaus plexippus|Monarch butterfly|In eastern North America a single generation can travel to Mexico for the winter. Several generations make the return journey.
+                                        Aglais io|Peacock butterfly|When disturbed, the butterfly opens its dark folded wings to reveal four large eyespots.
+                                        Vanessa atalanta|Red admiral|A caterpillar folds a nettle leaf around itself with silk and feeds inside.
+                                        Morpho menelaus|Menelaus blue morpho|Microscopic ridges on the upper wing scales reflect intense blue light. The underside is patterned in brown.
+                              Meganeura monyi|Giant griffinfly|The wings spanned roughly the width of a newspaper spread. The branching pattern of their veins helps distinguish griffinflies from modern dragonflies.
+                        @trilobites|Trilobites|Trilobita|Elrathia kingii|Two grooves divide the hard upper surface into three strips running from head to tail. The animals shed this armour repeatedly as they grew.
+                          Elrathia kingii|Elrathia|In Utah’s Wheeler Shale this small trilobite occurs in great numbers in layers where few other animals could tolerate the low oxygen.
+                          Olenoides serratus|Olenoides|Long spines extend from the edges of the segments. Each of these segments could move a little relative to its neighbours.
+                          Paradoxides gracilis|Paradoxides|The head shield bears a long spine on either side. Specimens from Bohemia preserve a series of stages in the growth of the animal.
                 @ambulacraria|Sea stars and kin|Ambulacraria|Asterias rubens|Acorn worms and echinoderms have very different adult bodies. Their larvae and their genes reveal a shared ancestry.
                   Saccoglossus kowalevskii|Acorn worm|A muscular, acorn-shaped front end helps this marine worm burrow through soft sediment.
                   @echino|Echinoderms|Echinodermata|Asterias rubens|A network of fluid-filled canals operates rows of small tube feet. In many adults five repeating sections radiate from the centre.
@@ -343,6 +355,7 @@
                             Carcharodon carcharias|Great white shark|Heat exchangers in the circulation keep swimming muscles warmer than the surrounding water.
                             Rhincodon typus|Whale shark|The largest living fish feeds mainly on tiny drifting organisms strained from the water.
                             Sphyrna mokarran|Great hammerhead|Eyes at opposite ends of the broad head give this shark an unusually wide view.
+                            Otodus megalodon|Megalodon|Its largest teeth are bigger than a human hand. Most of the skeleton was cartilage, so the outline of the body remains uncertain.
                           @rays|Rays|Batoidea|Mobula birostris|Large paired fins spread out from either side of the head. The gill openings lie on the underside.
                             Mobula birostris|Giant oceanic manta ray|Two flexible lobes guide plankton-rich water into the mouth as the ray swims.
                             Raja clavata|Thornback ray|The female encloses each egg in a tough four-cornered case, sometimes found washed up on beaches.
@@ -370,232 +383,323 @@
                             Latimeria chalumnae|West Indian Ocean coelacanth|Its paired fins move in an alternating pattern reminiscent of the legs of a walking animal.
                             @lungs|Lungfish and tetrapods|Rhipidistia|Neoceratodus forsteri|Among living fishes with fins, lungfish are the closest relatives of land vertebrates.
                               Neoceratodus forsteri|Australian lungfish|When oxygen in the water runs low it can surface and gulp air into a single lung.
-                              @tetrapods|Tetrapods|Tetrapoda|Agalychnis callidryas|Fingers and toes first appeared in aquatic ancestors of this group. Snakes and whales still belong here through descent even though their limbs have changed or disappeared.
-                                @amphibians|Amphibians|Amphibia|Agalychnis callidryas|Thin, moist skin allows gas exchange. Many species change from gill-breathing larvae into adults that can live on land.
-                                  Typhlonectes natans|Aquatic caecilian|This legless amphibian lives in South American waters. Females give birth to live young.
-                                  @batrachia|Frogs and salamanders|Batrachia|Salamandra salamandra|These two branches share a more recent ancestor with one another than either shares with caecilians.
-                                    @salamanders|Salamanders|Caudata|Ambystoma mexicanum|Salamanders retain a tail as adults. Many can replace an entire lost limb, including its bones and nerves.
-                                      Ambystoma mexicanum|Axolotl|An axolotl normally keeps its feathery external gills and lives in water even after it reaches maturity.
-                                      Salamandra salamandra|Fire salamander|Distinctive yellow patches and bands vary from one individual to the next.
-                                      Triturus cristatus|Great crested newt|A female folds an underwater leaf around each egg with her hind feet.
-                                    @frogs|Frogs and toads|Anura|Agalychnis callidryas|Most adult frogs have long hind legs and no tail. In some species the tadpole stage takes place entirely inside the egg.
-                                      Agalychnis callidryas|Red-eyed tree frog|Eggs hang from leaves above ponds. Vibrations from a predator can trigger early hatching and a drop into the water.
-                                      Rana temporaria|Common frog|Clumps of spawn float in shallow pond water, where sunlight warms the developing embryos.
-                                      Bufo bufo|Common toad|Females lay long strings of eggs around submerged stems in spring.
-                                      Dendrobates tinctorius|Dyeing poison frog|The male carries newly hatched tadpoles on his back to small pools of water.
-                                      Xenopus laevis|African clawed frog|Three toes on each hind foot bear dark claws that help tear food apart.
-                                @amniotes|Amniotes|Amniota|Falco peregrinus|A membrane called the amnion surrounds the embryo with fluid. It develops inside a bird’s egg and inside the uterus of a pregnant mammal.
-                                  @reptiles|Reptiles|Sauropsida|Chamaeleo calyptratus|Birds belong on the reptile branch. A crocodile shares a more recent ancestor with a kingfisher than it does with a lizard.
-                                    @lepido|Lizards, snakes and kin|Lepidosauria|Chamaeleo calyptratus|The tuatara represents one living branch. All the lizards and snakes together form the other.
-                                      Sphenodon punctatus|Tuatara|A row of lower teeth slides between two upper rows as this New Zealand reptile chews.
-                                      @squamates|Lizards and snakes|Squamata|Chamaeleo calyptratus|Snakes evolved within the lizard family tree. Other lineages, including slow worms, lost their legs independently.
-                                        Gekko gecko|Tokay gecko|Microscopic branching hairs under the toes bring the feet into close contact with smooth vertical surfaces.
-                                        Varanus komodoensis|Komodo dragon|A forked tongue collects chemical traces in the air and delivers them to sensory organs in the roof of the mouth.
-                                        Anguis fragilis|Slow worm|This legless lizard has movable eyelids and can shed its tail to escape.
-                                        @iguania|Iguanians|Iguania|Chamaeleo calyptratus|Chameleons, iguanas and their relatives include many species that communicate through changes of colour, posture and display.
-                                          Chamaeleo calyptratus|Veiled chameleon|Its eyes scan independently before they turn together to track an insect within reach of the tongue.
-                                          Amblyrhynchus cristatus|Marine iguana|This Galápagos lizard grazes on seaweed and expels excess salt through glands near its nostrils.
-                                          Iguana iguana|Green iguana|A flap of skin below the chin expands during displays to other iguanas.
-                                        @snakes|Snakes|Serpentes|Morelia viridis|The two sides of the lower jaw can move independently. Flexible connections let a snake swallow prey wider than its head.
-                                          Morelia viridis|Green tree python|It often rests across a branch with coils hanging on either side and its head in the middle.
-                                          Boa constrictor|Boa constrictor|Like many boas, females give birth to live young. Small spurs are remnants of the ancestral hind limbs.
-                                          Natrix natrix|Grass snake|It swims with side-to-side movements and frequently hunts frogs near water.
-                                          Vipera berus|European adder|Basking on sun-warmed ground helps it live farther north than most other snakes.
-                                    @archelosauria|Turtles and archosaurs|Archelosauria|Chelonia mydas|Comparisons of DNA place turtles closer to the common branch of birds and crocodilians than to lizards.
-                                      @turtles|Turtles and tortoises|Testudines|Chelonia mydas|The ribs and backbone contribute to the upper shell. The shoulder blades lie inside the rib cage.
-                                        Chelonia mydas|Green sea turtle|Many adults graze on seagrass. Females travel long distances to nest near their natal beaches.
-                                        Dermochelys coriacea|Leatherback turtle|Small bones embedded in thick skin form a flexible shell that can withstand deep dives.
-                                        Aldabrachelys gigantea|Aldabra giant tortoise|Large grazing herds maintain patches of short vegetation known as tortoise turf.
-                                      @archosaurs|Archosaurs|Archosauria|Alcedo atthis|Birds and crocodilians are the two living branches of a group that also included pterosaurs and all dinosaurs.
-                                        @crocs|Crocodilians|Crocodylia|Crocodylus niloticus|Eyes, ears and nostrils lie near the top of the head. A crocodilian can watch and breathe while almost completely submerged.
-                                          Crocodylus niloticus|Nile crocodile|A mother can carry newly hatched young from the nest to water in her mouth.
-                                          Alligator mississippiensis|American alligator|Hollows dug by alligators hold water through the dry season and shelter other wetland animals.
-                                          Gavialis gangeticus|Gharial|A long, narrow snout offers little resistance when swept sideways through the water after fish.
-                                        @birds|Birds|Aves|Alcedo atthis|Birds are the surviving branch of theropod dinosaurs. Feathers appeared before powered flight and still serve for insulation and display.
-                                          @palaeo|Ostriches and kin|Palaeognathae|Struthio camelus|A distinctive arrangement of bones in the roof of the mouth links these birds. Flight disappeared independently in several branches.
-                                            Struthio camelus|Common ostrich|Two toes on each foot support the largest living bird as it runs across open ground.
-                                            Dromaius novaehollandiae|Emu|The male incubates the large green eggs and tends the striped chicks after hatching.
-                                            Apteryx australis|Southern brown kiwi|Nostrils sit near the tip of the long bill, helping the kiwi locate food beneath leaf litter.
-                                            Casuarius casuarius|Southern cassowary|It swallows large rainforest fruits whole and carries their seeds away from the parent tree.
-                                          @neognaths|Other modern birds|Neognathae|Merops apiaster|One early split separates ducks and landfowl from the enormous radiation that produced most living bird species.
-                                            @fowl|Waterfowl and landfowl|Galloanserae|Aix galericulata|Ducks and chickens are close relatives. Their young hatch covered in down and can walk soon afterwards.
-                                              @ducks|Ducks, geese and swans|Anatidae|Aix galericulata|Webbed feet propel these birds through water. Fine plates inside the bill help many species strain food from it.
-                                                Aix galericulata|Mandarin duck|The male’s orange sails are raised feathers on the wings. The young jump from tree cavities soon after hatching.
-                                                Anas platyrhynchos|Mallard|It often tips forwards in shallow water to reach submerged plants with its bill.
-                                                Cygnus olor|Mute swan|A long neck reaches down to submerged vegetation while the body stays afloat.
-                                              @landfowl|Landfowl|Galliformes|Pavo cristatus|Powerful legs and feet help many landfowl scratch through litter for seeds and small animals.
-                                                Pavo cristatus|Indian peafowl|The male’s train consists of elongated feathers that cover the base of the tail. The true tail supports the display.
-                                                Gallus gallus|Red junglefowl|This forest bird of South and Southeast Asia is the principal wild ancestor of domestic chickens.
-                                                Meleagris gallopavo|Wild turkey|Despite their size, wild turkeys can fly into trees to roost at night.
-                                            @neoaves|Neoaves|Neoaves|Alcedo atthis|Several branches separated in rapid succession near the end of the age of non-avian dinosaurs. Different parts of the genome still give conflicting answers about their order.
-                                              Phoenicopterus roseus|Greater flamingo|It turns its head upside down to pump water through a filtering bill. Pigments in food colour the feathers.
-                                              Columba livia|Rock dove|Both parents make a nutrient-rich secretion in the crop to feed their chicks.
-                                              Cuculus canorus|Common cuckoo|A female lays eggs in the nests of other species. Her eggs often resemble those of the host.
-                                              Grus grus|Common crane|A long windpipe coils inside the breastbone, helping produce the resonant call.
-                                              @swift|Swifts and hummingbirds|Apodiformes|Calypte anna|Short upper arm bones and long outer wings help produce the specialised flight of these two lineages.
-                                                Apus apus|Common swift|Outside the breeding season some swifts remain airborne for months, feeding on insects in flight.
-                                                Calypte anna|Anna’s hummingbird|As the male turns his head, reflected light changes the throat feathers from dark to vivid pink.
-                                              @shore|Shorebirds and kin|Charadriiformes|Fratercula arctica|This branch includes long-legged waders, gulls and auks that fly through water with their wings.
-                                                Fratercula arctica|Atlantic puffin|A rough tongue holds fish against the roof of the bill while the bird catches more.
-                                                Haematopus ostralegus|Eurasian oystercatcher|Individual birds can specialise in hammering shells open or slipping the bill between the valves.
-                                                Sterna paradisaea|Arctic tern|It follows summer between polar regions, travelling from northern breeding sites to Antarctic waters and back.
-                                              @waterbirds|Core waterbirds|Aequornithes|Aptenodytes forsteri|This branch includes penguins, albatrosses, herons and pelicans. Its members find food by diving, gliding or stalking through shallow water.
-                                                Aptenodytes forsteri|Emperor penguin|The male balances a single egg on his feet beneath a fold of skin through the Antarctic winter.
-                                                Diomedea exulans|Wandering albatross|It gains speed by crossing between layers of air moving at different speeds above the waves.
-                                                Ardea cinerea|Grey heron|A folded neck straightens rapidly to bring the pointed bill within reach of prey.
-                                                Pelecanus onocrotalus|Great white pelican|The pouch under the bill scoops up fish and water. The bird drains the water before swallowing.
-                                              @landbirds|Core landbirds|Telluraves|Merops apiaster|Many birds of prey belong here, but hooked bills evolved more than once. A falcon is closer to a parrot than to an eagle.
-                                                Aquila chrysaetos|Golden eagle|Broad wings with separated outer feathers help it circle in rising warm air.
-                                                Tyto alba|Western barn owl|The heart-shaped facial disc directs sound towards ear openings at different heights.
-                                                @corac|Kingfishers and kin|Coraciiformes|Alcedo atthis|Many members perch in the open to scan for prey and excavate nest tunnels in banks.
-                                                  Alcedo atthis|Common kingfisher|After diving for a fish it returns to a perch and turns the catch head first before swallowing.
-                                                  Merops apiaster|European bee-eater|It catches insects in flight and rubs a bee against a perch to remove the sting.
-                                                  Coracias caudatus|Lilac-breasted roller|Its courtship display includes steep dives and rolling flight that flashes bright blue wings.
-                                                @pic|Woodpeckers and kin|Piciformes|Ramphastos toco|In many of these birds two toes point forwards and two backwards, helping the feet grip branches.
-                                                  Ramphastos toco|Toco toucan|By adjusting blood flow through its large bill the toucan can shed excess heat.
-                                                  Dendrocopos major|Great spotted woodpecker|Rapid drumming on a resonant branch carries a territorial signal through woodland.
-                                                @falconkin|Falcons, parrots and perching birds|Eufalconimorphae|Falco peregrinus|Comparisons of DNA revealed that falcons share this branch with parrots and the great radiation of perching birds.
-                                                  Falco peregrinus|Peregrine falcon|It folds its wings close to its body in a steep dive known as a stoop.
-                                                  @psittacopasserae|Parrots and perching birds|Psittacopasserae|Ara macao|Many parrots and songbirds learn calls from other individuals. Other members of the branch inherit most of their song patterns.
-                                                    @parrots|Parrots|Psittaciformes|Ara macao|A curved upper bill moves against the lower one. Many parrots hold food in a foot while using the bill to prise it apart.
-                                                      Ara macao|Scarlet macaw|Pairs often travel together above the forest canopy, keeping in contact with loud calls.
-                                                      Strigops habroptilus|Kākāpō|A male of this flightless New Zealand parrot calls at night from a shallow bowl dug in the ground.
-                                                      Melopsittacus undulatus|Budgerigar|Wild flocks travel across inland Australia in search of seeding grasses and water.
-                                                    @passerines|Perching birds|Passeriformes|Erithacus rubecula|More than half of living bird species belong here. Three toes face forwards and one backwards, giving a secure grip on a perch.
-                                                      @corvids|Crows and jays|Corvidae|Cyanocitta cristata|Many corvids store food for later and remember the positions of hundreds of hiding places.
-                                                        Corvus corax|Common raven|Pairs perform aerial displays together, sometimes rolling over in flight.
-                                                        Pica pica|Eurasian magpie|The dark tail flashes green and purple as layers within the feathers reflect light.
-                                                        Cyanocitta cristata|Blue jay|Blue comes from light scattered by the feather structure. The pigment beneath is brown.
-                                                      Erithacus rubecula|European robin|Both sexes sing to defend feeding territories in winter.
-                                                      Hirundo rustica|Barn swallow|Small pellets of wet mud dry into a cup-shaped nest on a ledge or beam.
-                                                      Passer domesticus|House sparrow|It often nests in buildings, feeding the young mainly on insects despite the adults’ taste for seeds.
-                                                      Parus major|Great tit|A narrow black stripe runs down the yellow breast and is usually broader in males.
-                                                      Menura novaehollandiae|Superb lyrebird|A displaying male sings from a mound and weaves imitations of other birds into his song.
-                                  @mammals|Mammals|Mammalia|Panthera tigris|Mothers feed their young with milk. Hair and three tiny bones in the middle ear also link the platypus, the bat and the whale.
-                                    @monotremes|Egg-laying mammals|Monotremata|Ornithorhynchus anatinus|The living members lay eggs. After hatching, the young lick milk from specialised patches of skin.
-                                      Ornithorhynchus anatinus|Platypus|Its bill detects faint electric signals from moving prey while the eyes, ears and nostrils are closed underwater.
-                                      Tachyglossus aculeatus|Short-beaked echidna|A long sticky tongue gathers ants and termites from openings dug with the front claws.
-                                    @theria|Live-bearing mammals|Theria|Phascolarctos cinereus|Marsupials and placental mammals both give birth to live young. They differ in how much development happens before birth.
-                                      @marsupials|Marsupials|Marsupialia|Phascolarctos cinereus|The young are born at an early stage and continue their development attached to a teat, often inside a pouch.
-                                        Didelphis virginiana|Virginia opossum|A gripping hind toe and a flexible tail help this North American marsupial climb.
-                                        Sarcophilus harrisii|Tasmanian devil|Powerful jaws break up bones and other tough parts of the carcasses it feeds on.
-                                        @diprotodontia|Kangaroos and kin|Diprotodontia|Phascolarctos cinereus|Two prominent lower front teeth point forwards. This feature links kangaroos, possums, koalas and wombats.
-                                          Phascolarctos cinereus|Koala|A long gut chamber houses microbes that help break down tough eucalyptus leaves.
-                                          Vombatus ursinus|Bare-nosed wombat|The pouch opens towards the rear, keeping soil out while the mother digs.
-                                          Macropus giganteus|Eastern grey kangaroo|Elastic tendons store energy as the feet land and release it into the next hop.
-                                      @placentals|Placental mammals|Placentalia|Loxodonta africana|A placenta sustains the developing young inside the uterus, often for a long period. Marsupials also form a placenta, generally for a shorter time.
-                                        @afro|Afrotherians|Afrotheria|Loxodonta africana|DNA links elephants, hyraxes and sea cows with aardvarks and several groups of small mammals of African origin.
-                                          Orycteropus afer|Aardvark|Large claws break open termite mounds. A long sticky tongue collects insects inside.
-                                          @paenungulates|Elephants and kin|Paenungulata|Loxodonta africana|Bones of the feet and teeth first suggested a connection between hyraxes and elephants. Genetic evidence also places the aquatic sea cows here.
-                                            Procavia capensis|Rock hyrax|Moist rubbery pads under the feet grip steep rock faces.
-                                            @elephants|Elephants|Elephantidae|Loxodonta africana|A trunk combines the nose and upper lip. Thousands of small muscle bundles allow both great strength and delicate movement.
-                                              Loxodonta africana|African savanna elephant|Two finger-like projections at the trunk tip can pick up a single small object.
-                                              Elephas maximus|Asian elephant|The trunk has a single finger-like projection at its tip. The animal can curl the trunk around larger objects.
-                                            @sirenians|Sea cows|Sirenia|Dugong dugon|These aquatic plant eaters have paddle-shaped forelimbs and a broad tail. Dense bones help counteract the buoyancy of the lungs.
-                                              Dugong dugon|Dugong|A downturned muzzle ploughs through beds of seagrass, leaving winding feeding trails.
-                                              Trichechus manatus|West Indian manatee|New grinding teeth form at the back of each jaw and move forwards as older teeth wear out.
-                                        @xenarthra|Sloths and armadillos|Xenarthra|Bradypus variegatus|Additional joints between some vertebrae give this group its name. Anteaters belong here too.
-                                          Dasypus novemcinctus|Nine-banded armadillo|A single fertilised egg usually divides to produce four genetically identical young.
-                                          Bradypus variegatus|Brown-throated sloth|Grooves and cracks in the outer hairs shelter algae that can give the coat a greenish cast.
-                                          Myrmecophaga tridactyla|Giant anteater|It walks with the front claws folded back, protecting their tips for breaking into insect nests.
-                                        @boreo|Northern placental lineages|Boreoeutheria|Vulpes vulpes|This branch unites the lineage containing primates and rodents with the one containing bats, whales and carnivorans. Its descendants now live across the world.
-                                          @euarch|Primates, rodents and kin|Euarchontoglires|Pongo abelii|Rodents and rabbits share one branch. Primates, colugos and tree shrews belong to the wider group.
-                                            @glires|Rodents and rabbits|Glires|Sciurus vulgaris|The front teeth grow throughout life and wear down through gnawing. Rabbits have a second small pair behind the upper front teeth.
-                                              @rabbits|Rabbits and hares|Leporidae|Lepus europaeus|Hares are born furred with open eyes. Young rabbits usually begin life in a sheltered nest with their eyes closed.
-                                                Lepus europaeus|Brown hare|It rests in a shallow hollow above ground and can escape across fields in long bounding strides.
-                                                Oryctolagus cuniculus|European rabbit|Families share networks of tunnels called warrens. Domestic rabbits descend from this species.
-                                              @rodents|Rodents|Rodentia|Sciurus vulgaris|Hard enamel covers the front of each incisor. Softer material behind wears faster, maintaining a sharp edge.
-                                                Sciurus vulgaris|Eurasian red squirrel|It hides nuts and seeds in scattered stores, sometimes leaving a seed to germinate far from its parent.
-                                                Castor fiber|Eurasian beaver|Dams raise water levels and can keep entrances to the lodge submerged through dry spells.
-                                                Hydrochoerus hydrochaeris|Capybara|The largest living rodent has partly webbed feet and eyes, ears and nostrils high on its head.
-                                                Mus musculus|House mouse|Sensitive whiskers sweep back and forth to map nearby surfaces in the dark.
-                                                Rattus norvegicus|Brown rat|A long tail helps with balance and releases heat through a rich network of blood vessels.
-                                            @primates|Primates|Primates|Pongo abelii|Most primates have grasping hands or feet and forward-facing eyes with overlapping fields of view. These features help judge distances among branches.
-                                              @lemurs|Lemurs|Lemuriformes|Lemur catta|Wild lemurs live on Madagascar and nearby islands. Their ancestors reached Madagascar long after it separated from Africa.
-                                                Lemur catta|Ring-tailed lemur|A raised striped tail acts as a visible signal when a group travels through long grass.
-                                                Daubentonia madagascariensis|Aye-aye|It taps wood, listens for cavities and uses a long finger to extract insect larvae.
-                                              @haplo|Tarsiers, monkeys and apes|Haplorhini|Carlito syrichta|Tarsiers share this branch with monkeys and apes. All lack the moist bare patch of skin around the nostrils seen in many lemurs.
-                                                Carlito syrichta|Philippine tarsier|Enormous eyes gather light at night. A highly mobile neck lets it look behind without shifting its grip.
-                                                @simians|Monkeys and apes|Simiiformes|Pongo abelii|The American monkey lineage separated from the ancestors of African and Asian monkeys and apes. Humans belong within the latter branch.
-                                                  @americanmonkeys|New World monkeys|Platyrrhini|Saguinus imperator|These primates of the Americas have widely separated nostrils. Some have tails strong enough to support their entire weight.
-                                                    Saguinus imperator|Emperor tamarin|Fathers and other group members often carry the young between feeds.
-                                                    Ateles geoffroyi|Geoffroy’s spider monkey|A bare patch of sensitive skin under the tail tip helps it grip branches.
-                                                  @catarrhines|Old World monkeys and apes|Catarrhini|Mandrillus sphinx|Downward-facing nostrils and two premolars in each quarter of the jaw help distinguish this group.
-                                                    @monkeys|Old World monkeys|Cercopithecidae|Mandrillus sphinx|Many members store food in cheek pouches. Others have a chambered stomach in which microbes break down leaves.
-                                                      Mandrillus sphinx|Mandrill|Ridges of skin beside the nose scatter blue light. The colours are often brightest in dominant males.
-                                                      Macaca fuscata|Japanese macaque|In one population some individuals use hot springs to stay warm during snowy winters.
-                                                      Nasalis larvatus|Proboscis monkey|A large chambered stomach helps digest leaves in the riverside forests of Borneo.
-                                                    @apes|Apes|Hominoidea|Pongo abelii|All living apes lack an external tail. Mobile shoulders let the arm swing through a wide arc above the head.
-                                                      Hylobates lar|White-handed gibbon|Long arms carry the body from branch to branch. Pairs often sing coordinated duets.
-                                                      @greatapes|Great apes|Hominidae|Pongo abelii|Orangutans represent the Asian branch. The African branch includes gorillas, chimpanzees, bonobos and humans.
-                                                        Pongo abelii|Sumatran orangutan|An orangutan bends and weaves branches into a fresh sleeping platform high in the canopy.
-                                                        @africanapes|African great apes|Homininae|Gorilla gorilla|The gorilla lineage separated before the split between the human lineage and the shared ancestors of chimpanzees and bonobos.
-                                                          Gorilla gorilla|Western gorilla|Groups travel between feeding places and build nests on the ground or in trees at night.
-                                                          @hominini|Humans and chimpanzees|Hominini|Pan troglodytes|Chimpanzees and bonobos are equally close living relatives of humans. Their lineages separated from each other after the earlier split with ours.
-                                                            Homo sapiens|Human|Our short, broad pelvis and the position of the big toe help support a body that normally walks upright on two legs.
-                                                            @pan|Chimpanzees and bonobos|Pan|Pan paniscus|The Congo River separates the present ranges of the two species. Bonobos live south of the river and chimpanzees to the north.
-                                                              Pan troglodytes|Common chimpanzee|Some communities prepare slender plant stems to fish termites from mounds. The details vary between communities.
-                                                              Pan paniscus|Bonobo|Female bonobos often form lasting alliances with unrelated females after moving to a new group.
-                                          @laur|Bats, carnivorans and hoofed mammals|Laurasiatheria|Vulpes vulpes|This branch includes shrews, bats, cats and horses. Whales belong here through their close relationship to even-toed hoofed mammals.
-                                            Erinaceus europaeus|European hedgehog|A sheet of muscle pulls the spiny skin around the head and limbs as the hedgehog curls up.
-                                            @bats|Bats|Chiroptera|Pteropus vampyrus|A membrane stretched across elongated fingers forms the wing. Bats are the only mammals capable of sustained powered flight.
-                                              Pteropus vampyrus|Large flying fox|It uses sight and smell to find fruit and flowers, carrying pollen and seeds between trees.
-                                              Pipistrellus pipistrellus|Common pipistrelle|Short pulses of high-frequency sound return as echoes that reveal the movements of small insects.
-                                              Desmodus rotundus|Common vampire bat|Individuals sometimes share food with roost mates that failed to feed during the night.
-                                            @odd|Odd-toed ungulates|Perissodactyla|Equus quagga|The main weight passes through the middle toe. Horses retain one functional toe on each foot, while rhinoceroses have three.
-                                              Equus quagga|Plains zebra|Each zebra has a distinctive pattern of stripes. Biting flies have difficulty landing on striped surfaces.
-                                              Rhinoceros unicornis|Greater one-horned rhinoceros|Deep folds divide the thick skin into plates that flex as the animal moves.
-                                              Tapirus terrestris|Lowland tapir|A short flexible trunk reaches around leaves and draws them into the mouth.
-                                            @even|Even-toed mammals and whales|Artiodactyla|Megaptera novaeangliae|Fossil ankle bones and DNA independently link whales with even-toed hoofed mammals. The closest living relatives of whales are hippos.
-                                              Camelus bactrianus|Bactrian camel|Fat stored in two humps provides an energy reserve when food is scarce.
-                                              Sus scrofa|Wild boar|A flexible snout backed by a small bone turns over soil to uncover roots and invertebrates.
-                                              @ruminants|Ruminants|Ruminantia|Giraffa camelopardalis|Microbes ferment plant material in a large stomach chamber. The animal brings up partly digested food and chews it again.
-                                                Giraffa camelopardalis|Northern giraffe|Seven elongated neck vertebrae support the head high above the shoulders. Humans have the same number.
-                                                Cervus elaphus|Red deer|Males shed and regrow their antlers each year. Soft, blood-rich velvet covers the growing bone.
-                                                Bison bison|American bison|Long projections on the vertebrae support the muscles that move the heavy head through snow.
-                                                Capra ibex|Alpine ibex|Hard hoof edges and softer pads give purchase on steep rock faces.
-                                              @whalehippo|Hippos and whales|Whippomorpha|Hippopotamus amphibius|Hippos and whales descend from a common ancestor that lived after their branch separated from ruminants. Modern hippos form a separate side branch.
-                                                Hippopotamus amphibius|Hippopotamus|Its eyes, ears and nostrils sit high on the head, letting the animal rest almost entirely under water.
-                                                @whales|Whales and dolphins|Cetacea|Megaptera novaeangliae|The front limbs became flippers and the tail developed horizontal flukes. Air enters through one or two blowholes on top of the head.
-                                                  @baleen|Baleen whales|Mysticeti|Megaptera novaeangliae|Fringed plates of keratin hang from the upper jaw and strain food from seawater.
-                                                    Megaptera novaeangliae|Humpback whale|Some groups blow curtains of bubbles around schools of fish before surging up through the middle.
-                                                    Balaenoptera musculus|Blue whale|Pleats along the throat expand during a feeding lunge, taking in a vast mouthful of water and krill.
-                                                  @toothed|Toothed whales|Odontoceti|Orcinus orca|Clicks reflected from nearby objects let these mammals locate prey in murky water or the darkness of the deep ocean.
-                                                    Physeter macrocephalus|Sperm whale|It dives deep below sunlit waters to hunt squid by following echoes of powerful clicks.
-                                                    @dolphins|Oceanic dolphins|Delphinidae|Orcinus orca|The largest dolphin is the killer whale. Many dolphins live in social groups with distinctive calls and feeding traditions.
-                                                      Orcinus orca|Killer whale|Different populations specialise in different prey. Young animals learn hunting techniques from their group.
-                                                      Tursiops truncatus|Common bottlenose dolphin|Each individual develops a distinctive signature whistle that other dolphins can copy.
-                                            @carnivora|Carnivorans|Carnivora|Panthera tigris|A pair of specialised cheek teeth evolved for slicing flesh. The teeth have since changed in lineages that eat more plant material, including the giant panda.
-                                              @dogsplus|Dog-like carnivorans|Caniformia|Vulpes vulpes|Dogs, bears, seals and weasels descend from one branch of early carnivorans. Seals took this lineage back into the sea.
-                                                @dogs|Dog family|Canidae|Vulpes vulpes|Long muzzles and a keen sense of smell help most members track food and read the scent marks left by others.
-                                                  Vulpes vulpes|Red fox|A fox can locate a small mammal by sound beneath snow, then leap and strike down with its front paws.
-                                                  Canis lupus|Grey wolf|A wild pack is usually a family, with older offspring helping to raise younger pups.
-                                                  Lycaon pictus|African wild dog|Each individual carries a distinctive pattern of white, black and ochre patches.
-                                                @bears|Bears|Ursidae|Ailuropoda melanoleuca|Bears walk on the soles of their feet. Their diets range from the giant panda’s bamboo to the polar bear’s seals.
-                                                  Ailuropoda melanoleuca|Giant panda|An enlarged wrist bone works like a thumb to hold bamboo against the fingers.
-                                                  Ursus arctos|Brown bear|A prominent shoulder hump contains muscles that power the forelimbs when digging.
-                                                  Ursus maritimus|Polar bear|Dark skin lies under two insulating layers of fur. The outer hairs appear white because they scatter light.
-                                                @seals|Seals and walruses|Pinnipedia|Phoca vitulina|The limbs of these marine carnivorans have become flippers. They still come onto land or ice to give birth.
-                                                  Phoca vitulina|Harbour seal|Sensitive whiskers follow the tiny water movements left behind by a swimming fish.
-                                                  Odobenus rosmarus|Walrus|Stiff whiskers probe the seabed for buried shellfish, which the walrus can extract by suction.
-                                                  Zalophus californianus|California sea lion|It rotates its hind flippers forwards to walk on land and uses the front flippers for thrust in water.
-                                                @weasels|Weasel family|Mustelidae|Enhydra lutris|Otters, badgers and weasels belong to the same family. Their limbs show different adaptations for swimming, digging and hunting in burrows.
-                                                  Enhydra lutris|Sea otter|It can balance a stone on its chest and use it as an anvil to open shellfish.
-                                                  Meles meles|European badger|Successive generations can extend the same network of underground chambers and passages.
-                                                  Mustela erminea|Stoat|In snowy regions the winter coat often turns white while the tail tip stays black.
-                                              @catsplus|Cat-like carnivorans|Feliformia|Panthera tigris|Cats, hyenas and mongooses share features of the bony chamber around the middle ear. The dog-like build of a hyena evolved independently.
-                                                Crocuta crocuta|Spotted hyena|Powerful premolars crack bones, making the marrow inside accessible.
-                                                Suricata suricatta|Meerkat|A sentinel watching for danger gives short calls that other group members can hear as they forage.
-                                                @cats|Cat family|Felidae|Panthera tigris|Cats have short jaws and sharp slicing teeth. Most can draw their claws back into protective sheaths when walking.
-                                                  @smallcats|Small cat lineage|Felinae|Acinonyx jubatus|This branch includes the domestic cat, the cheetah and the puma. The name refers to ancestry, so even a large puma belongs here.
-                                                    Felis catus|Domestic cat|Flexible whiskers around the muzzle relay information about nearby surfaces, even in darkness.
-                                                    Acinonyx jubatus|Cheetah|The spine flexes and extends through each stride while the long tail helps with changes of direction.
-                                                    Lynx lynx|Eurasian lynx|Broad furred paws spread its weight as it walks through deep snow.
-                                                  @panthera|Big cats|Panthera|Panthera tigris|Tigers share a branch with snow leopards. Lions, jaguars and leopards together form the other living branch of this genus.
-                                                    @tigercats|Tigers and snow leopards|Tiger lineage|Panthera tigris|Comparisons of the nuclear genome link these two Asian cats despite the contrast between a tiger’s stripes and a snow leopard’s rosettes.
-                                                      Panthera tigris|Tiger|Each tiger has a unique pattern of stripes. Researchers use the markings on its flanks to recognise individuals in camera-trap photographs.
-                                                      Panthera uncia|Snow leopard|A long thick tail helps it balance on rocky slopes and wraps around the face when it rests in cold air.
-                                                    @lioncats|Lions, leopards and jaguars|Lion lineage|Panthera leo|Most of the genome points to a close link between lions and leopards. Ancient interbreeding could explain the signal, so this tree leaves the order of the splits open.
-                                                      Panthera onca|Jaguar|A jaguar’s rosettes often enclose one or more dark spots. It swims readily across rivers and wetlands.
-                                                      Panthera leo|Lion|Related females form the core of a pride. Mothers sometimes nurse one another’s cubs.
-                                                      Panthera pardus|Leopard|A leopard often hoists a carcass into a tree, keeping it beyond the reach of many competing scavengers.
+                              @tetrapodline|The tetrapod line|Tetrapodomorpha|Tiktaalik roseae|The bones of the upper arm, forearm and wrist have counterparts in the fins of fossil fishes on this branch.
+                                Tiktaalik roseae|Tiktaalik|Bony fins could bend at a joint like a wrist. The shoulder was separate from the back of the skull, so the head could turn independently.
+                                Acanthostega gunnari|Acanthostega|Each hand had eight digits. The limbs worked in water long before hands and feet had to carry the full weight of a body on land.
+                                Ichthyostega stensioei|Ichthyostega|Broad, overlapping ribs stiffened the trunk. The hind feet had seven digits apiece.
+                                @tetrapods|Tetrapods|Tetrapoda|Agalychnis callidryas|Fingers and toes first appeared in aquatic ancestors of this group. Snakes and whales still belong here through descent even though their limbs have changed or disappeared.
+                                  @amphibians|Amphibians|Amphibia|Agalychnis callidryas|Thin, moist skin allows gas exchange. Many species change from gill-breathing larvae into adults that can live on land.
+                                    Typhlonectes natans|Aquatic caecilian|This legless amphibian lives in South American waters. Females give birth to live young.
+                                    @batrachia|Frogs and salamanders|Batrachia|Salamandra salamandra|These two branches share a more recent ancestor with one another than either shares with caecilians.
+                                      @salamanders|Salamanders|Caudata|Ambystoma mexicanum|Salamanders retain a tail as adults. Many can replace an entire lost limb, including its bones and nerves.
+                                        Ambystoma mexicanum|Axolotl|An axolotl normally keeps its feathery external gills and lives in water even after it reaches maturity.
+                                        Salamandra salamandra|Fire salamander|Distinctive yellow patches and bands vary from one individual to the next.
+                                        Triturus cristatus|Great crested newt|A female folds an underwater leaf around each egg with her hind feet.
+                                      @frogs|Frogs and toads|Anura|Agalychnis callidryas|Most adult frogs have long hind legs and no tail. In some species the tadpole stage takes place entirely inside the egg.
+                                        Agalychnis callidryas|Red-eyed tree frog|Eggs hang from leaves above ponds. Vibrations from a predator can trigger early hatching and a drop into the water.
+                                        Rana temporaria|Common frog|Clumps of spawn float in shallow pond water, where sunlight warms the developing embryos.
+                                        Bufo bufo|Common toad|Females lay long strings of eggs around submerged stems in spring.
+                                        Dendrobates tinctorius|Dyeing poison frog|The male carries newly hatched tadpoles on his back to small pools of water.
+                                        Xenopus laevis|African clawed frog|Three toes on each hind foot bear dark claws that help tear food apart.
+                                  @amniotes|Amniotes|Amniota|Falco peregrinus|A membrane called the amnion surrounds the embryo with fluid. It develops inside a bird’s egg and inside the uterus of a pregnant mammal.
+                                    @reptiles|Reptiles|Sauropsida|Chamaeleo calyptratus|Birds belong on the reptile branch. A crocodile shares a more recent ancestor with a kingfisher than it does with a lizard.
+                                      @lepido|Lizards, snakes and kin|Lepidosauria|Chamaeleo calyptratus|The tuatara represents one living branch. All the lizards and snakes together form the other.
+                                        Sphenodon punctatus|Tuatara|A row of lower teeth slides between two upper rows as this New Zealand reptile chews.
+                                        @squamates|Lizards and snakes|Squamata|Chamaeleo calyptratus|Snakes evolved within the lizard family tree. Other lineages, including slow worms, lost their legs independently.
+                                          Gekko gecko|Tokay gecko|Microscopic branching hairs under the toes bring the feet into close contact with smooth vertical surfaces.
+                                          Varanus komodoensis|Komodo dragon|A forked tongue collects chemical traces in the air and delivers them to sensory organs in the roof of the mouth.
+                                          Anguis fragilis|Slow worm|This legless lizard has movable eyelids and can shed its tail to escape.
+                                          @iguania|Iguanians|Iguania|Chamaeleo calyptratus|Chameleons, iguanas and their relatives include many species that communicate through changes of colour, posture and display.
+                                            Chamaeleo calyptratus|Veiled chameleon|Its eyes scan independently before they turn together to track an insect within reach of the tongue.
+                                            Amblyrhynchus cristatus|Marine iguana|This Galápagos lizard grazes on seaweed and expels excess salt through glands near its nostrils.
+                                            Iguana iguana|Green iguana|A flap of skin below the chin expands during displays to other iguanas.
+                                          @snakes|Snakes|Serpentes|Morelia viridis|The two sides of the lower jaw can move independently. Flexible connections let a snake swallow prey wider than its head.
+                                            Morelia viridis|Green tree python|It often rests across a branch with coils hanging on either side and its head in the middle.
+                                            Boa constrictor|Boa constrictor|Like many boas, females give birth to live young. Small spurs are remnants of the ancestral hind limbs.
+                                            Natrix natrix|Grass snake|It swims with side-to-side movements and frequently hunts frogs near water.
+                                            Vipera berus|European adder|Basking on sun-warmed ground helps it live farther north than most other snakes.
+                                          Mosasaurus hoffmannii|Mosasaurus|A second set of teeth on the roof of the mouth helped this marine relative of lizards hold on to prey.
+                                      @archelosauria|Turtles and archosaurs|Archelosauria|Chelonia mydas|Comparisons of DNA place turtles closer to the common branch of birds and crocodilians than to lizards.
+                                        @turtles|Turtles and tortoises|Testudines|Chelonia mydas|The ribs and backbone contribute to the upper shell. The shoulder blades lie inside the rib cage.
+                                          Chelonia mydas|Green sea turtle|Many adults graze on seagrass. Females travel long distances to nest near their natal beaches.
+                                          Dermochelys coriacea|Leatherback turtle|Small bones embedded in thick skin form a flexible shell that can withstand deep dives.
+                                          Aldabrachelys gigantea|Aldabra giant tortoise|Large grazing herds maintain patches of short vegetation known as tortoise turf.
+                                        @archosaurs|Archosaurs|Archosauria|Alcedo atthis|Birds and crocodilians are the two living branches of a group that also included pterosaurs and all dinosaurs.
+                                          @crocs|Crocodilians|Crocodylia|Crocodylus niloticus|Eyes, ears and nostrils lie near the top of the head. A crocodilian can watch and breathe while almost completely submerged.
+                                            Crocodylus niloticus|Nile crocodile|A mother can carry newly hatched young from the nest to water in her mouth.
+                                            Alligator mississippiensis|American alligator|Hollows dug by alligators hold water through the dry season and shelter other wetland animals.
+                                            Gavialis gangeticus|Gharial|A long, narrow snout offers little resistance when swept sideways through the water after fish.
+                                          @ornithodira|Dinosaurs and pterosaurs|Ornithodira|Tyrannosaurus rex|Pterosaurs and birds took to the air independently. A pterosaur’s wing membrane stretched along a single enormous finger. The flight surface in a bird consists of feathers.
+                                            @pterosaurs|Pterosaurs|Pterosauria|Pterodactylus antiquus|A membrane ran from the elongated fourth finger towards the body. Three much smaller fingers remained free.
+                                              Pterodactylus antiquus|Pterodactylus|Small pointed teeth line the jaws of this pterosaur from the fine limestones of southern Germany.
+                                              Pteranodon longiceps|Pteranodon|A long crest projected backwards from the skull. The jaws ended in a toothless beak.
+                                              Quetzalcoatlus northropi|Quetzalcoatlus|A partial wing found in Texas is the basis for estimates of a wingspan of about ten metres.
+                                            @dinosaurs|Dinosaurs|Dinosauria|Triceratops horridus|A blackbird belongs here as surely as Triceratops. The earliest divisions among the major dinosaur groups are still debated, so three lines meet here.
+                                              @ornithischia|Bird-hipped dinosaurs|Ornithischia|Triceratops horridus|The name describes the arrangement of the hip bones. Birds evolved on a different branch, among theropods.
+                                                @armoured|Armoured dinosaurs|Thyreophora|Stegosaurus stenops|Bone formed in the skin. In some species it grew into tall plates, in others into low shields set close together.
+                                                  Stegosaurus stenops|Stegosaurus|Two staggered rows of plates ran along the back. Four long spikes projected from the end of the tail.
+                                                  Ankylosaurus magniventris|Ankylosaurus|The last tail vertebrae stiffened into a handle. Large masses of bone at the tip formed a club.
+                                                @cerapods|Cerapods|Cerapoda|Parasaurolophus walkeri|The two sides of the jaws carried rows of closely fitted teeth. In some descendants the teeth formed continuous grinding surfaces.
+                                                  @horned|Horned dinosaurs|Ceratopsidae|Triceratops horridus|A bony frill grew from the back of the skull. The size and position of horns differ even among close relatives.
+                                                    Triceratops horridus|Triceratops|The two longest horns grew above the eyes. A third, shorter horn sat on the nose just behind a hooked beak.
+                                                    Styracosaurus albertensis|Styracosaurus|A tall nasal horn pointed up from the snout. A fan of long spikes rose from the edge of the frill.
+                                                  @ornithopods|Ornithopods|Ornithopoda|Iguanodon bernissartensis|A broad beak cropped plants and the cheek teeth broke them down. Worn teeth gave way to fresh ones from below.
+                                                    Iguanodon bernissartensis|Iguanodon|Early reconstructions put a spike on the nose. More complete skeletons showed that each hand carried one in place of a thumb.
+                                                    Parasaurolophus walkeri|Parasaurolophus|The nasal passages ran up into the long, hollow crest and back again. Air moving through them could have made a resonant call.
+                                              @sauropods|Sauropods|Sauropoda|Diplodocus carnegii|Long necks let these animals feed over a large area while moving their heavy bodies very little. Air spaces lightened the vertebrae.
+                                                Diplodocus carnegii|Diplodocus|Narrow, peg-shaped teeth sat at the front of the jaws. Casts of a skeleton from Wyoming brought this dinosaur to museums around the world.
+                                                Brachiosaurus altithorax|Brachiosaurus|The upper arm was longer than the thigh bone. With the shoulders high above the hips, the back sloped down towards the tail.
+                                              @theropods|Theropods|Theropoda|Tyrannosaurus rex|Many theropods walked on three weight-bearing toes. Look at a bird’s footprint in mud and the same three toes leave a familiar shape.
+                                                Carnotaurus sastrei|Carnotaurus|Two thick horns rose above the eyes. Impressions of the skin preserve large scales scattered among smaller ones.
+                                                @tetanurae|Tetanurans|Tetanurae|Allosaurus fragilis|Interlocking processes stiffened the tail in early members of this group. One branch later gave rise to birds with very short tails.
+                                                  Spinosaurus aegyptiacus|Spinosaurus|The jaws were long and narrow, with conical teeth well suited to catching fish. How this animal moved through water remains debated.
+                                                  @avetheropods|Allosaurus and kin|Avetheropoda|Allosaurus fragilis|Allosaurus and the bird line share details of the skull and skeleton. The huge size of Allosaurus and Tyrannosaurus evolved separately.
+                                                    Allosaurus fragilis|Allosaurus|A low horn rose in front of each eye. New teeth grew continually to replace broken and worn ones.
+                                                    @coelurosaurs|Coelurosaurs|Coelurosauria|Tyrannosaurus rex|Tyrannosaurs share a more recent ancestor with birds than they do with Allosaurus. Feathers occur on several widely separated branches here.
+                                                      @tyrants|Tyrannosaurids|Tyrannosauridae|Tyrannosaurus rex|A deep skull and thick teeth allowed these dinosaurs to bite through bone. The forelimbs ended in two clawed fingers.
+                                                        Tyrannosaurus rex|Tyrannosaurus rex|Some bones from the last few million years of the Cretaceous bear deep punctures. They match the shape and spacing of this animal’s teeth.
+                                                        Tarbosaurus bataar|Tarbosaurus|Fossils from the Gobi Desert preserve a skull narrower across the back than that of its North American relative Tyrannosaurus.
+                                                      @paraves|Birds and close kin|Paraves|Archaeopteryx lithographica|Long feathers covered the arms of many small dinosaurs on this branch. Some carried a second set of long feathers on the legs.
+                                                        @raptors|Dromaeosaurs|Dromaeosauridae|Velociraptor mongoliensis|The second toe bore a conspicuously curved claw. Fossils of some members preserve feathers in fine detail.
+                                                          Velociraptor mongoliensis|Velociraptor|Small bumps along a forearm bone mark the points where large feathers attached, much as they do in living birds.
+                                                          Microraptor gui|Microraptor|Long, asymmetrical flight feathers grew on the hind legs as well as the arms. All four limbs could contribute to gliding.
+                                                        Archaeopteryx lithographica|Archaeopteryx|The Berlin fossil preserves the impressions of flight feathers around a skeleton with teeth, clawed fingers and a long bony tail.
+                                                        @birds|Birds|Aves|Alcedo atthis|Birds are the surviving branch of theropod dinosaurs. Feathers appeared before powered flight and still serve for insulation and display.
+                                                          @palaeo|Ostriches and kin|Palaeognathae|Struthio camelus|A distinctive arrangement of bones in the roof of the mouth links these birds. Flight disappeared independently in several branches.
+                                                            Struthio camelus|Common ostrich|Two toes on each foot support the largest living bird as it runs across open ground.
+                                                            Dromaius novaehollandiae|Emu|The male incubates the large green eggs and tends the striped chicks after hatching.
+                                                            Apteryx australis|Southern brown kiwi|Nostrils sit near the tip of the long bill, helping the kiwi locate food beneath leaf litter.
+                                                            Casuarius casuarius|Southern cassowary|It swallows large rainforest fruits whole and carries their seeds away from the parent tree.
+                                                            Dinornis robustus|South Island giant moa|Females grew much larger than males. DNA showed that bones once assigned to different species could belong to the two sexes of one moa.
+                                                          @neognaths|Other modern birds|Neognathae|Merops apiaster|One early split separates ducks and landfowl from the enormous radiation that produced most living bird species.
+                                                            @fowl|Waterfowl and landfowl|Galloanserae|Aix galericulata|Ducks and chickens are close relatives. Their young hatch covered in down and can walk soon afterwards.
+                                                              @ducks|Ducks, geese and swans|Anatidae|Aix galericulata|Webbed feet propel these birds through water. Fine plates inside the bill help many species strain food from it.
+                                                                Aix galericulata|Mandarin duck|The male’s orange sails are raised feathers on the wings. The young jump from tree cavities soon after hatching.
+                                                                Anas platyrhynchos|Mallard|It often tips forwards in shallow water to reach submerged plants with its bill.
+                                                                Cygnus olor|Mute swan|A long neck reaches down to submerged vegetation while the body stays afloat.
+                                                              @landfowl|Landfowl|Galliformes|Pavo cristatus|Powerful legs and feet help many landfowl scratch through litter for seeds and small animals.
+                                                                Pavo cristatus|Indian peafowl|The male’s train consists of elongated feathers that cover the base of the tail. The true tail supports the display.
+                                                                Gallus gallus|Red junglefowl|This forest bird of South and Southeast Asia is the principal wild ancestor of domestic chickens.
+                                                                Meleagris gallopavo|Wild turkey|Despite their size, wild turkeys can fly into trees to roost at night.
+                                                            @neoaves|Neoaves|Neoaves|Alcedo atthis|Several branches separated in rapid succession near the end of the age of non-avian dinosaurs. Different parts of the genome still give conflicting answers about their order.
+                                                              Phoenicopterus roseus|Greater flamingo|It turns its head upside down to pump water through a filtering bill. Pigments in food colour the feathers.
+                                                              Cuculus canorus|Common cuckoo|A female lays eggs in the nests of other species. Her eggs often resemble those of the host.
+                                                              Grus grus|Common crane|A long windpipe coils inside the breastbone, helping produce the resonant call.
+                                                              @swift|Swifts and hummingbirds|Apodiformes|Calypte anna|Short upper arm bones and long outer wings help produce the specialised flight of these two lineages.
+                                                                Apus apus|Common swift|Outside the breeding season some swifts remain airborne for months, feeding on insects in flight.
+                                                                Calypte anna|Anna’s hummingbird|As the male turns his head, reflected light changes the throat feathers from dark to vivid pink.
+                                                              @shore|Shorebirds and kin|Charadriiformes|Fratercula arctica|This branch includes long-legged waders, gulls and auks that fly through water with their wings.
+                                                                Haematopus ostralegus|Eurasian oystercatcher|Individual birds can specialise in hammering shells open or slipping the bill between the valves.
+                                                                Sterna paradisaea|Arctic tern|It follows summer between polar regions, travelling from northern breeding sites to Antarctic waters and back.
+                                                                @auks|Auks|Alcidae|Fratercula arctica|These seabirds use their wings to swim underwater. The great auk took that specialisation so far that it could no longer fly.
+                                                                  Fratercula arctica|Atlantic puffin|A rough tongue holds fish against the roof of the bill while the bird catches more.
+                                                                  Pinguinus impennis|Great auk|Great auks swam across the North Atlantic and came ashore to breed. The last confirmed pair was killed on Eldey, off Iceland, in 1844.
+                                                              @waterbirds|Core waterbirds|Aequornithes|Aptenodytes forsteri|This branch includes penguins, albatrosses, herons and pelicans. Its members find food by diving, gliding or stalking through shallow water.
+                                                                Aptenodytes forsteri|Emperor penguin|The male balances a single egg on his feet beneath a fold of skin through the Antarctic winter.
+                                                                Diomedea exulans|Wandering albatross|It gains speed by crossing between layers of air moving at different speeds above the waves.
+                                                                Ardea cinerea|Grey heron|A folded neck straightens rapidly to bring the pointed bill within reach of prey.
+                                                                Pelecanus onocrotalus|Great white pelican|The pouch under the bill scoops up fish and water. The bird drains the water before swallowing.
+                                                              @landbirds|Core landbirds|Telluraves|Merops apiaster|Many birds of prey belong here, but hooked bills evolved more than once. A falcon is closer to a parrot than to an eagle.
+                                                                Aquila chrysaetos|Golden eagle|Broad wings with separated outer feathers help it circle in rising warm air.
+                                                                Tyto alba|Western barn owl|The heart-shaped facial disc directs sound towards ear openings at different heights.
+                                                                @corac|Kingfishers and kin|Coraciiformes|Alcedo atthis|Many members perch in the open to scan for prey and excavate nest tunnels in banks.
+                                                                  Alcedo atthis|Common kingfisher|After diving for a fish it returns to a perch and turns the catch head first before swallowing.
+                                                                  Merops apiaster|European bee-eater|It catches insects in flight and rubs a bee against a perch to remove the sting.
+                                                                  Coracias caudatus|Lilac-breasted roller|Its courtship display includes steep dives and rolling flight that flashes bright blue wings.
+                                                                @pic|Woodpeckers and kin|Piciformes|Ramphastos toco|In many of these birds two toes point forwards and two backwards, helping the feet grip branches.
+                                                                  Ramphastos toco|Toco toucan|By adjusting blood flow through its large bill the toucan can shed excess heat.
+                                                                  Dendrocopos major|Great spotted woodpecker|Rapid drumming on a resonant branch carries a territorial signal through woodland.
+                                                                @falconkin|Falcons, parrots and perching birds|Eufalconimorphae|Falco peregrinus|Comparisons of DNA revealed that falcons share this branch with parrots and the great radiation of perching birds.
+                                                                  Falco peregrinus|Peregrine falcon|It folds its wings close to its body in a steep dive known as a stoop.
+                                                                  @psittacopasserae|Parrots and perching birds|Psittacopasserae|Ara macao|Many parrots and songbirds learn calls from other individuals. Other members of the branch inherit most of their song patterns.
+                                                                    @parrots|Parrots|Psittaciformes|Ara macao|A curved upper bill moves against the lower one. Many parrots hold food in a foot while using the bill to prise it apart.
+                                                                      Ara macao|Scarlet macaw|Pairs often travel together above the forest canopy, keeping in contact with loud calls.
+                                                                      Strigops habroptilus|Kākāpō|A male of this flightless New Zealand parrot calls at night from a shallow bowl dug in the ground.
+                                                                      Melopsittacus undulatus|Budgerigar|Wild flocks travel across inland Australia in search of seeding grasses and water.
+                                                                    @passerines|Perching birds|Passeriformes|Erithacus rubecula|More than half of living bird species belong here. Three toes face forwards and one backwards, giving a secure grip on a perch.
+                                                                      @corvids|Crows and jays|Corvidae|Cyanocitta cristata|Many corvids store food for later and remember the positions of hundreds of hiding places.
+                                                                        Corvus corax|Common raven|Pairs perform aerial displays together, sometimes rolling over in flight.
+                                                                        Pica pica|Eurasian magpie|The dark tail flashes green and purple as layers within the feathers reflect light.
+                                                                        Cyanocitta cristata|Blue jay|Blue comes from light scattered by the feather structure. The pigment beneath is brown.
+                                                                      Erithacus rubecula|European robin|Both sexes sing to defend feeding territories in winter.
+                                                                      Hirundo rustica|Barn swallow|Small pellets of wet mud dry into a cup-shaped nest on a ledge or beam.
+                                                                      Passer domesticus|House sparrow|It often nests in buildings, feeding the young mainly on insects despite the adults’ taste for seeds.
+                                                                      Parus major|Great tit|A narrow black stripe runs down the yellow breast and is usually broader in males.
+                                                                      Menura novaehollandiae|Superb lyrebird|A displaying male sings from a mound and weaves imitations of other birds into his song.
+                                                              @pigeons|Pigeons and doves|Columbidae|Columba livia|Island life transformed some members of this family. The dodo of Mauritius lost the power of flight while its relatives continued to cross oceans.
+                                                                Columba livia|Rock dove|Both parents make a nutrient-rich secretion in the crop to feed their chicks.
+                                                                Raphus cucullatus|Dodo|Sailors found this flightless pigeon on Mauritius. Within a century of the first detailed accounts, the last records of living dodos had appeared.
+                                                                Ectopistes migratorius|Passenger pigeon|Flocks crossed North America in enormous numbers. The last known bird, Martha, died at Cincinnati Zoo in 1914.
+                                      Ichthyosaurus communis|Ichthyosaurus|The front flippers contain tightly packed bones. Inside them the upper arm and forearm are still recognisable.
+                                      Plesiosaurus dolichodeirus|Plesiosaurus|Mary Anning found a spectacular articulated skeleton at Lyme Regis in 1823. The neck contains many more vertebrae than a giraffe’s.
+                                    @synapsids|Mammals and their kin|Synapsida|Dimetrodon grandis|In early members of this group, a single opening behind each eye made room for jaw muscles. The margins of that opening contribute to the cheek arch of a mammal.
+                                      Dimetrodon grandis|Dimetrodon|Elongated spines on the vertebrae supported a tall sail. Dimetrodon lived long before the first dinosaurs and belongs on our side of the amniote tree.
+                                      @therapsids|Therapsids|Therapsida|Lystrosaurus murrayi|Changes in the jaw joint, teeth and posture accumulated over many branches of this group. Mammals are its only surviving members.
+                                        Lystrosaurus murrayi|Lystrosaurus|This stocky plant eater had a beak and two tusks. Its remains are especially common in rocks formed after the mass extinction at the end of the Permian.
+                                        @mammals|Mammals|Mammalia|Panthera tigris|Mothers feed their young with milk. Hair and three tiny bones in the middle ear also link the platypus, the bat and the whale.
+                                          @monotremes|Egg-laying mammals|Monotremata|Ornithorhynchus anatinus|The living members lay eggs. After hatching, the young lick milk from specialised patches of skin.
+                                            Ornithorhynchus anatinus|Platypus|Its bill detects faint electric signals from moving prey while the eyes, ears and nostrils are closed underwater.
+                                            Tachyglossus aculeatus|Short-beaked echidna|A long sticky tongue gathers ants and termites from openings dug with the front claws.
+                                          @theria|Live-bearing mammals|Theria|Phascolarctos cinereus|Marsupials and placental mammals both give birth to live young. They differ in how much development happens before birth.
+                                            @marsupials|Marsupials|Marsupialia|Phascolarctos cinereus|The young are born at an early stage and continue their development attached to a teat, often inside a pouch.
+                                              Didelphis virginiana|Virginia opossum|A gripping hind toe and a flexible tail help this North American marsupial climb.
+                                              @diprotodontia|Kangaroos and kin|Diprotodontia|Phascolarctos cinereus|Two prominent lower front teeth point forwards. This feature links kangaroos, possums, koalas and wombats.
+                                                Macropus giganteus|Eastern grey kangaroo|Elastic tendons store energy as the feet land and release it into the next hop.
+                                                @wombatkin|Wombats and kin|Vombatiformes|Phascolarctos cinereus|The living representatives are koalas and wombats. Their extinct relatives included some of the largest mammals in Australia.
+                                                  Phascolarctos cinereus|Koala|A long gut chamber houses microbes that help break down tough eucalyptus leaves.
+                                                  Vombatus ursinus|Bare-nosed wombat|The pouch opens towards the rear, keeping soil out while the mother digs.
+                                                  Diprotodon optatum|Diprotodon|The largest known marsupial had a pair of broad, forward-pointing lower incisors. Fossil trackways preserve the paths these animals took across muddy ground.
+                                              @dasyures|Devils and thylacines|Dasyuromorphia|Thylacinus cynocephalus|The long muzzle of the thylacine recalls a wolf. Its offspring, like those of the Tasmanian devil, developed in a pouch.
+                                                Sarcophilus harrisii|Tasmanian devil|Powerful jaws break up bones and other tough parts of the carcasses it feeds on.
+                                                Thylacinus cynocephalus|Thylacine|Dark stripes crossed the lower back of this marsupial. The last known individual died in Hobart in 1936.
+                                            @placentals|Placental mammals|Placentalia|Loxodonta africana|A placenta sustains the developing young inside the uterus, often for a long period. Marsupials also form a placenta, generally for a shorter time.
+                                              @afro|Afrotherians|Afrotheria|Loxodonta africana|DNA links elephants, hyraxes and sea cows with aardvarks and several groups of small mammals of African origin.
+                                                Orycteropus afer|Aardvark|Large claws break open termite mounds. A long sticky tongue collects insects inside.
+                                                @paenungulates|Elephants and kin|Paenungulata|Loxodonta africana|Bones of the feet and teeth first suggested a connection between hyraxes and elephants. Genetic evidence also places the aquatic sea cows here.
+                                                  Procavia capensis|Rock hyrax|Moist rubbery pads under the feet grip steep rock faces.
+                                                  @sirenians|Sea cows|Sirenia|Dugong dugon|These aquatic plant eaters have paddle-shaped forelimbs and a broad tail. Dense bones help counteract the buoyancy of the lungs.
+                                                    Trichechus manatus|West Indian manatee|New grinding teeth form at the back of each jaw and move forwards as older teeth wear out.
+                                                    @dugongs|Dugongs and kin|Dugongidae|Dugong dugon|A forked tail distinguishes the living dugong from manatees. Its much larger northern relative fed among beds of kelp.
+                                                      Dugong dugon|Dugong|A downturned muzzle ploughs through beds of seagrass, leaving winding feeding trails.
+                                                      Hydrodamalis gigas|Steller’s sea cow|Horny pads crushed seaweed in place of teeth. Within three decades of the first scientific account, hunters had killed the last known population.
+                                                  @proboscidea|Elephants and mastodons|Proboscidea|Mammut americanum|The shape of a molar can distinguish a mastodon from a mammoth. Mastodons had rows of pointed cusps. Mammoths had closely spaced ridges.
+                                                    Mammut americanum|American mastodon|Food preserved in the gut includes twigs and conifer needles. The high cusps of its teeth helped break up woody stems.
+                                                    @elephants|Elephants|Elephantidae|Loxodonta africana|A trunk combines the nose and upper lip. Thousands of small muscle bundles allow both great strength and delicate movement.
+                                                      Loxodonta africana|African savanna elephant|Two finger-like projections at the trunk tip can pick up a single small object.
+                                                      @elephantini|Asian elephants and mammoths|Elephantini|Mammuthus primigenius|Ancient DNA places mammoths closer to Asian elephants than to African elephants. Some mammoth populations also exchanged genes with one another.
+                                                        Elephas maximus|Asian elephant|The trunk has a single finger-like projection at its tip. The animal can curl the trunk around larger objects.
+                                                        @mammoths|Mammoths|Mammuthus|Mammuthus primigenius|Plate after plate of enamel crossed each broad molar. A new tooth grew in from behind as the one in front wore away.
+                                                          Mammuthus primigenius|Woolly mammoth|Small ears helped limit heat loss. An isolated population survived on Wrangel Island until about 4,000 years ago.
+                                                          Mammuthus columbi|Columbian mammoth|Ancient DNA reveals a mixed ancestry. One parental lineage was closely related to woolly mammoths, the other to a much older Siberian population.
+                                              @xenarthra|Sloths and armadillos|Xenarthra|Bradypus variegatus|Additional joints between some vertebrae give this group its name. Anteaters belong here too.
+                                                Dasypus novemcinctus|Nine-banded armadillo|A single fertilised egg usually divides to produce four genetically identical young.
+                                                Myrmecophaga tridactyla|Giant anteater|It walks with the front claws folded back, protecting their tips for breaking into insect nests.
+                                                @sloths|Sloths|Folivora|Bradypus variegatus|Most of the sloth family tree consists of extinct branches. Several supported their weight on the ground and grew much larger than their tree-dwelling relatives.
+                                                  Bradypus variegatus|Brown-throated sloth|Grooves and cracks in the outer hairs shelter algae that can give the coat a greenish cast.
+                                                  Megatherium americanum|Giant ground sloth|The tail and heavy hind limbs could support the animal as it reared up to reach branches with its long claws.
+                                              @boreo|Northern placental lineages|Boreoeutheria|Vulpes vulpes|This branch unites the lineage containing primates and rodents with the one containing bats, whales and carnivorans. Its descendants now live across the world.
+                                                @euarch|Primates, rodents and kin|Euarchontoglires|Pongo abelii|Rodents and rabbits share one branch. Primates, colugos and tree shrews belong to the wider group.
+                                                  @glires|Rodents and rabbits|Glires|Sciurus vulgaris|The front teeth grow throughout life and wear down through gnawing. Rabbits have a second small pair behind the upper front teeth.
+                                                    @rabbits|Rabbits and hares|Leporidae|Lepus europaeus|Hares are born furred with open eyes. Young rabbits usually begin life in a sheltered nest with their eyes closed.
+                                                      Lepus europaeus|Brown hare|It rests in a shallow hollow above ground and can escape across fields in long bounding strides.
+                                                      Oryctolagus cuniculus|European rabbit|Families share networks of tunnels called warrens. Domestic rabbits descend from this species.
+                                                    @rodents|Rodents|Rodentia|Sciurus vulgaris|Hard enamel covers the front of each incisor. Softer material behind wears faster, maintaining a sharp edge.
+                                                      Sciurus vulgaris|Eurasian red squirrel|It hides nuts and seeds in scattered stores, sometimes leaving a seed to germinate far from its parent.
+                                                      Castor fiber|Eurasian beaver|Dams raise water levels and can keep entrances to the lodge submerged through dry spells.
+                                                      Hydrochoerus hydrochaeris|Capybara|The largest living rodent has partly webbed feet and eyes, ears and nostrils high on its head.
+                                                      Mus musculus|House mouse|Sensitive whiskers sweep back and forth to map nearby surfaces in the dark.
+                                                      Rattus norvegicus|Brown rat|A long tail helps with balance and releases heat through a rich network of blood vessels.
+                                                  @primates|Primates|Primates|Pongo abelii|Most primates have grasping hands or feet and forward-facing eyes with overlapping fields of view. These features help judge distances among branches.
+                                                    @lemurs|Lemurs|Lemuriformes|Lemur catta|Wild lemurs live on Madagascar and nearby islands. Their ancestors reached Madagascar long after it separated from Africa.
+                                                      Lemur catta|Ring-tailed lemur|A raised striped tail acts as a visible signal when a group travels through long grass.
+                                                      Daubentonia madagascariensis|Aye-aye|It taps wood, listens for cavities and uses a long finger to extract insect larvae.
+                                                    @haplo|Tarsiers, monkeys and apes|Haplorhini|Carlito syrichta|Tarsiers share this branch with monkeys and apes. All lack the moist bare patch of skin around the nostrils seen in many lemurs.
+                                                      Carlito syrichta|Philippine tarsier|Enormous eyes gather light at night. A highly mobile neck lets it look behind without shifting its grip.
+                                                      @simians|Monkeys and apes|Simiiformes|Pongo abelii|The American monkey lineage separated from the ancestors of African and Asian monkeys and apes. Humans belong within the latter branch.
+                                                        @americanmonkeys|New World monkeys|Platyrrhini|Saguinus imperator|These primates of the Americas have widely separated nostrils. Some have tails strong enough to support their entire weight.
+                                                          Saguinus imperator|Emperor tamarin|Fathers and other group members often carry the young between feeds.
+                                                          Ateles geoffroyi|Geoffroy’s spider monkey|A bare patch of sensitive skin under the tail tip helps it grip branches.
+                                                        @catarrhines|Old World monkeys and apes|Catarrhini|Mandrillus sphinx|Downward-facing nostrils and two premolars in each quarter of the jaw help distinguish this group.
+                                                          @monkeys|Old World monkeys|Cercopithecidae|Mandrillus sphinx|Many members store food in cheek pouches. Others have a chambered stomach in which microbes break down leaves.
+                                                            Mandrillus sphinx|Mandrill|Ridges of skin beside the nose scatter blue light. The colours are often brightest in dominant males.
+                                                            Macaca fuscata|Japanese macaque|In one population some individuals use hot springs to stay warm during snowy winters.
+                                                            Nasalis larvatus|Proboscis monkey|A large chambered stomach helps digest leaves in the riverside forests of Borneo.
+                                                          @apes|Apes|Hominoidea|Pongo abelii|All living apes lack an external tail. Mobile shoulders let the arm swing through a wide arc above the head.
+                                                            Hylobates lar|White-handed gibbon|Long arms carry the body from branch to branch. Pairs often sing coordinated duets.
+                                                            @greatapes|Great apes|Hominidae|Pongo abelii|Orangutans represent the Asian branch. The African branch includes gorillas, chimpanzees, bonobos and humans.
+                                                              Pongo abelii|Sumatran orangutan|An orangutan bends and weaves branches into a fresh sleeping platform high in the canopy.
+                                                              @africanapes|African great apes|Homininae|Gorilla gorilla|The gorilla lineage separated before the split between the human lineage and the shared ancestors of chimpanzees and bonobos.
+                                                                Gorilla gorilla|Western gorilla|Groups travel between feeding places and build nests on the ground or in trees at night.
+                                                                @hominini|Humans and chimpanzees|Hominini|Pan troglodytes|Chimpanzees and bonobos are equally close living relatives of humans. Their lineages separated from each other after the earlier split with ours.
+                                                                  @pan|Chimpanzees and bonobos|Pan|Pan paniscus|The Congo River separates the present ranges of the two species. Bonobos live south of the river and chimpanzees to the north.
+                                                                    Pan troglodytes|Common chimpanzee|Some communities prepare slender plant stems to fish termites from mounds. The details vary between communities.
+                                                                    Pan paniscus|Bonobo|Female bonobos often form lasting alliances with unrelated females after moving to a new group.
+                                                                  @humans|The human lineage|Hominina|Homo sapiens|Fossil footprints and the shape of the pelvis show that upright walking was well established before the great increase in brain size in our own genus.
+                                                                    Australopithecus afarensis|Lucy’s species|The short, broad pelvis of the skeleton nicknamed Lucy shows adaptations for walking upright. Long arms also suited life in trees.
+                                                                    @homo|Humans|Homo|Homo neanderthalensis|Several human species lived at the same time. Fossils rarely tell us whether a particular population was ancestral to another.
+                                                                      Homo erectus|Homo erectus|Long legs relative to the arms suggest a body well suited to walking long distances. Fossils assigned to this species range from Africa to Java.
+                                                                      Homo floresiensis|Flores human|A skeleton from Liang Bua cave on Flores belonged to an adult only about a metre tall. Its wrist bones resemble those of much earlier human relatives.
+                                                                      @neanderkin|Modern humans and Neanderthals|Human and Neanderthal lineages|Homo sapiens|The two populations separated and later met again. Ancient DNA shows that some Neanderthals had children with modern humans.
+                                                                        Homo sapiens|Human|Our short, broad pelvis and the position of the big toe help support a body that normally walks upright on two legs.
+                                                                        Homo neanderthalensis|Neanderthal|A low, long skull and prominent brow ridges distinguish many Neanderthal fossils. DNA recovered from their bones also survives in people alive today.
+                                                @laur|Bats, carnivorans and hoofed mammals|Laurasiatheria|Vulpes vulpes|This branch includes shrews, bats, cats and horses. Whales belong here through their close relationship to even-toed hoofed mammals.
+                                                  Erinaceus europaeus|European hedgehog|A sheet of muscle pulls the spiny skin around the head and limbs as the hedgehog curls up.
+                                                  @bats|Bats|Chiroptera|Pteropus vampyrus|A membrane stretched across elongated fingers forms the wing. Bats are the only mammals capable of sustained powered flight.
+                                                    Pteropus vampyrus|Large flying fox|It uses sight and smell to find fruit and flowers, carrying pollen and seeds between trees.
+                                                    Pipistrellus pipistrellus|Common pipistrelle|Short pulses of high-frequency sound return as echoes that reveal the movements of small insects.
+                                                    Desmodus rotundus|Common vampire bat|Individuals sometimes share food with roost mates that failed to feed during the night.
+                                                  @odd|Odd-toed ungulates|Perissodactyla|Equus quagga|The main weight passes through the middle toe. Horses retain one functional toe on each foot, while rhinoceroses have three.
+                                                    Equus quagga|Plains zebra|Each zebra has a distinctive pattern of stripes. Biting flies have difficulty landing on striped surfaces.
+                                                    Tapirus terrestris|Lowland tapir|A short flexible trunk reaches around leaves and draws them into the mouth.
+                                                    @rhinos|Rhinoceroses|Rhinocerotidae|Rhinoceros unicornis|The horns consist of densely packed keratin fibres. In a few frozen carcasses even this normally perishable material survives.
+                                                      Rhinoceros unicornis|Greater one-horned rhinoceros|Deep folds divide the thick skin into plates that flex as the animal moves.
+                                                      Coelodonta antiquitatis|Woolly rhinoceros|A huge front horn, small ears and a dense coat appear in both frozen remains and Ice Age cave paintings.
+                                                  @even|Even-toed mammals and whales|Artiodactyla|Megaptera novaeangliae|Fossil ankle bones and DNA independently link whales with even-toed hoofed mammals. The closest living relatives of whales are hippos.
+                                                    Camelus bactrianus|Bactrian camel|Fat stored in two humps provides an energy reserve when food is scarce.
+                                                    Sus scrofa|Wild boar|A flexible snout backed by a small bone turns over soil to uncover roots and invertebrates.
+                                                    @ruminants|Ruminants|Ruminantia|Giraffa camelopardalis|Microbes ferment plant material in a large stomach chamber. The animal brings up partly digested food and chews it again.
+                                                      Giraffa camelopardalis|Northern giraffe|Seven elongated neck vertebrae support the head high above the shoulders. Humans have the same number.
+                                                      @deer|Deer|Cervidae|Cervus elaphus|A growing antler is living bone supplied by blood vessels in a soft outer skin. When the bone hardens, the skin comes away.
+                                                        Cervus elaphus|Red deer|Males shed and regrow their antlers each year. Soft, blood-rich velvet covers the growing bone.
+                                                        Megaloceros giganteus|Giant deer|Some antlers spanned more than three metres. Despite the familiar name Irish elk, this deer ranged well beyond Ireland.
+                                                      @bovids|Cattle, goats and kin|Bovidae|Bison bison|A permanent bony core underlies the outer sheath of each horn. In a fossil skull the cores often remain after the sheaths have gone.
+                                                        Capra ibex|Alpine ibex|Hard hoof edges and softer pads give purchase on steep rock faces.
+                                                        @bison|Bison|Bison|Bison bison|The high shoulders carry muscles that support a heavy head. Frozen carcasses and cave paintings help us recognise the extinct steppe bison.
+                                                          Bison bison|American bison|Long projections on the vertebrae support the muscles that move the heavy head through snow.
+                                                          Bison priscus|Steppe bison|A frozen carcass found in Alaska acquired the nickname Blue Babe. A blue mineral formed on the outside of the skin after burial.
+                                                    @whalehippo|Hippos and whales|Whippomorpha|Hippopotamus amphibius|Hippos and whales descend from a common ancestor that lived after their branch separated from ruminants. Modern hippos form a separate side branch.
+                                                      Hippopotamus amphibius|Hippopotamus|Its eyes, ears and nostrils sit high on the head, letting the animal rest almost entirely under water.
+                                                      @whaleline|The whale lineage|Cetacean total group|Ambulocetus natans|Fossils from South Asia show the transition from weight-bearing legs to limbs used for swimming. Details of the ear link the earliest forms to whales.
+                                                        Pakicetus inachus|Pakicetus|The lower wall of the bony capsule around the middle ear is thickened. This detail helped identify an animal with walking legs as an early relative of whales.
+                                                        Ambulocetus natans|Walking whale|Large feet and robust hind limbs helped propel this early whale. The skeleton preserves both legs and a long, powerful tail.
+                                                        Basilosaurus cetoides|Basilosaurus|The hind limbs still had toes but were too small to carry the body on land. Exceptionally long vertebrae gave the body a sinuous shape.
+                                                        @whales|Whales and dolphins|Cetacea|Megaptera novaeangliae|The front limbs became flippers and the tail developed horizontal flukes. Air enters through one or two blowholes on top of the head.
+                                                          @baleen|Baleen whales|Mysticeti|Megaptera novaeangliae|Fringed plates of keratin hang from the upper jaw and strain food from seawater.
+                                                            Megaptera novaeangliae|Humpback whale|Some groups blow curtains of bubbles around schools of fish before surging up through the middle.
+                                                            Balaenoptera musculus|Blue whale|Pleats along the throat expand during a feeding lunge, taking in a vast mouthful of water and krill.
+                                                          @toothed|Toothed whales|Odontoceti|Orcinus orca|Clicks reflected from nearby objects let these mammals locate prey in murky water or the darkness of the deep ocean.
+                                                            Physeter macrocephalus|Sperm whale|It dives deep below sunlit waters to hunt squid by following echoes of powerful clicks.
+                                                            @dolphins|Oceanic dolphins|Delphinidae|Orcinus orca|The largest dolphin is the killer whale. Many dolphins live in social groups with distinctive calls and feeding traditions.
+                                                              Orcinus orca|Killer whale|Different populations specialise in different prey. Young animals learn hunting techniques from their group.
+                                                              Tursiops truncatus|Common bottlenose dolphin|Each individual develops a distinctive signature whistle that other dolphins can copy.
+                                                  @carnivora|Carnivorans|Carnivora|Panthera tigris|A pair of specialised cheek teeth evolved for slicing flesh. The teeth have since changed in lineages that eat more plant material, including the giant panda.
+                                                    @dogsplus|Dog-like carnivorans|Caniformia|Vulpes vulpes|Dogs, bears, seals and weasels descend from one branch of early carnivorans. Seals took this lineage back into the sea.
+                                                      @dogs|Dog family|Canidae|Vulpes vulpes|Long muzzles and a keen sense of smell help most members track food and read the scent marks left by others.
+                                                        Vulpes vulpes|Red fox|A fox can locate a small mammal by sound beneath snow, then leap and strike down with its front paws.
+                                                        Canis lupus|Grey wolf|A wild pack is usually a family, with older offspring helping to raise younger pups.
+                                                        Lycaon pictus|African wild dog|Each individual carries a distinctive pattern of white, black and ochre patches.
+                                                        Aenocyon dirus|Dire wolf|Ancient DNA revealed a long separation from the lineage of living grey wolves. Similar size and skull shape once led researchers to group them more closely.
+                                                      @bears|Bears|Ursidae|Ailuropoda melanoleuca|Bears walk on the soles of their feet. Their diets range from the giant panda’s bamboo to the polar bear’s seals.
+                                                        Ailuropoda melanoleuca|Giant panda|An enlarged wrist bone works like a thumb to hold bamboo against the fingers.
+                                                        Ursus arctos|Brown bear|A prominent shoulder hump contains muscles that power the forelimbs when digging.
+                                                        Ursus maritimus|Polar bear|Dark skin lies under two insulating layers of fur. The outer hairs appear white because they scatter light.
+                                                        Ursus spelaeus|Cave bear|Many skeletons come from caves where the animals spent the winter. Broad grinding teeth suited a diet rich in plant material.
+                                                      @seals|Seals and walruses|Pinnipedia|Phoca vitulina|The limbs of these marine carnivorans have become flippers. They still come onto land or ice to give birth.
+                                                        Phoca vitulina|Harbour seal|Sensitive whiskers follow the tiny water movements left behind by a swimming fish.
+                                                        Odobenus rosmarus|Walrus|Stiff whiskers probe the seabed for buried shellfish, which the walrus can extract by suction.
+                                                        Zalophus californianus|California sea lion|It rotates its hind flippers forwards to walk on land and uses the front flippers for thrust in water.
+                                                      @weasels|Weasel family|Mustelidae|Enhydra lutris|Otters, badgers and weasels belong to the same family. Their limbs show different adaptations for swimming, digging and hunting in burrows.
+                                                        Enhydra lutris|Sea otter|It can balance a stone on its chest and use it as an anvil to open shellfish.
+                                                        Meles meles|European badger|Successive generations can extend the same network of underground chambers and passages.
+                                                        Mustela erminea|Stoat|In snowy regions the winter coat often turns white while the tail tip stays black.
+                                                    @catsplus|Cat-like carnivorans|Feliformia|Panthera tigris|Cats, hyenas and mongooses share features of the bony chamber around the middle ear. The dog-like build of a hyena evolved independently.
+                                                      Crocuta crocuta|Spotted hyena|Powerful premolars crack bones, making the marrow inside accessible.
+                                                      Suricata suricatta|Meerkat|A sentinel watching for danger gives short calls that other group members can hear as they forage.
+                                                      @cats|Cat family|Felidae|Panthera tigris|Cats have short jaws and sharp slicing teeth. Most can draw their claws back into protective sheaths when walking.
+                                                        @smallcats|Small cat lineage|Felinae|Acinonyx jubatus|This branch includes the domestic cat, the cheetah and the puma. The name refers to ancestry, so even a large puma belongs here.
+                                                          Felis catus|Domestic cat|Flexible whiskers around the muzzle relay information about nearby surfaces, even in darkness.
+                                                          Acinonyx jubatus|Cheetah|The spine flexes and extends through each stride while the long tail helps with changes of direction.
+                                                          Lynx lynx|Eurasian lynx|Broad furred paws spread its weight as it walks through deep snow.
+                                                        @panthera|Big cats|Panthera|Panthera tigris|Tigers share a branch with snow leopards. Lions, jaguars and leopards together form the other living branch of this genus.
+                                                          @tigercats|Tigers and snow leopards|Tiger lineage|Panthera tigris|Comparisons of the nuclear genome link these two Asian cats despite the contrast between a tiger’s stripes and a snow leopard’s rosettes.
+                                                            Panthera tigris|Tiger|Each tiger has a unique pattern of stripes. Researchers use the markings on its flanks to recognise individuals in camera-trap photographs.
+                                                            Panthera uncia|Snow leopard|A long thick tail helps it balance on rocky slopes and wraps around the face when it rests in cold air.
+                                                          @lioncats|Lions, leopards and jaguars|Lion lineage|Panthera leo|Most of the genome points to a close link between lions and leopards. Ancient interbreeding could explain the signal, so this tree leaves the order of the splits open.
+                                                            Panthera onca|Jaguar|A jaguar’s rosettes often enclose one or more dark spots. It swims readily across rivers and wetlands.
+                                                            Panthera pardus|Leopard|A leopard often hoists a carcass into a tree, keeping it beyond the reach of many competing scavengers.
+                                                            @lions|Lions and cave lions|Lion and cave lion lineages|Panthera leo|Genomes from ancient bones identify the cave lion as a close relative of modern lions. Their populations diverged well before the last Ice Age ended.
+                                                              Panthera leo|Lion|Related females form the core of a pride. Mothers sometimes nurse one another’s cubs.
+                                                              Panthera spelaea|Cave lion|Artists in Ice Age Europe drew these lions with rounded ears and little sign of a mane. Ancient DNA places them on a distinct branch close to living lions.
+                                                        Smilodon fatalis|Sabre-toothed cat|Powerful forelimbs helped this cat hold struggling prey. Thousands of bones from the asphalt deposits at La Brea preserve evidence of injuries that healed.
+                        Dunkleosteus terrelli|Dunkleosteus|Sharp edges of bone met like blades as the jaws closed. Heavy plates covered the head and the front of the body.
+                  Pikaia gracilens|Pikaia|Rows of muscle blocks ran down this small swimmer. Researchers have had to work out which way up to read the flattened fossils from the Burgess Shale.

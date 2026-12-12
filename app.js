@@ -124,6 +124,41 @@ const aliases = {
   lepidoptera: "butterfly moth butterflies",
   "alcedo-atthis": "eurasian kingfisher",
 };
+
+Object.assign(colour, {
+  dinosaurs: "#16668a",
+  ornithischia: "#9c6131",
+  sauropods: "#507347",
+  theropods: "#266785",
+  birds: "#007a93",
+  synapsids: "#ac552b",
+  trilobites: "#8c5081",
+  tyrants: "#894232",
+  pterosaurs: "#a4702c",
+  primates: "#ab5934",
+  panarthro: "#774c8f",
+  ceph: "#993f75",
+  proboscidea: "#9b6118",
+  bryophytes: "#457a31",
+});
+Object.assign(aliases, {
+  "tyrannosaurus-rex": "trex t rex tyrannosaur",
+  "gallus-gallus": "chicken hen rooster",
+  "aenocyon-dirus": "canis dirus",
+  "smilodon-fatalis": "saber tooth sabre tiger",
+  "homo-neanderthalensis": "neanderthals",
+  "thylacinus-cynocephalus": "tasmanian tiger",
+  "mammuthus-primigenius": "mammoth",
+  "otodus-megalodon": "carcharocles megalodon",
+  "megaloceros-giganteus": "irish elk",
+  "canis-lupus": "gray wolf dog domestic dog canis familiaris",
+  paraves: "raptor",
+  dinosaurs: "dinosaur t rex prehistoric",
+  trilobites: "trilobite",
+  "dimetrodon-grandis": "sail back",
+  "australopithecus-afarensis": "lucy",
+  "felis-catus": "house cat",
+});
 for (const [id, n] of Object.entries(names)) {
   n.id = id;
   n.up = names[n.parent];
@@ -142,7 +177,6 @@ for (const n of [...nodes].reverse()) {
 }
 const photos = life.leaves,
   all = [...nodes].sort(byName);
-const number = (n) => n.size + " species";
 const featureIds = [
   "alcedo-atthis",
   "panthera-tigris",
@@ -165,24 +199,6 @@ const featureIds = [
   "ailuropoda-melanoleuca",
 ];
 const features = [...new Set([...featureIds.map((id) => names[id]), ...photos])];
-const landmarks = [
-  "bacteria",
-  "halo",
-  "brown",
-  "ferns",
-  "flowers",
-  "fungi",
-  "cnidaria",
-  "molluscs",
-  "insects",
-  "echino",
-  "cartilage",
-  "rayfins",
-  "amphibians",
-  "turtles",
-  "birds",
-  "mammals",
-];
 const short = {
   halo: "Haloarchaea",
   laur: "Laurasiatherians",
@@ -216,612 +232,6 @@ const image = (n, attrs = "") =>
   '" draggable="false" ' +
   attrs +
   ">";
-const plot = $("plot"),
-  drawing = $("drawing"),
-  labels = $("labels"),
-  notes = $("notes"),
-  modal = $("modal");
-let root = life,
-  chosen = null,
-  feature = 0,
-  zoom = 1,
-  dx = 0,
-  dy = 0,
-  layout,
-  paths = {},
-  previousSpot = null;
-const TAU = 2 * Math.PI,
-  P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
-const point = (a, r) =>
-  P(a, r)
-    .map((i) => i.toFixed(2))
-    .join(" ");
-const arc = (r, a, b) =>
-  "M" + point(a, r) + " A" + r + " " + r + " 0 " + (b - a > Math.PI ? 1 : 0) + " 1 " + point(b, r);
-const lengthOf = (s, size = 18) => {
-  const ctx = (lengthOf.ctx ??= document.createElement("canvas").getContext("2d"));
-  ctx.font = "550 " + size + 'px "EB Garamond", Georgia';
-  return ctx.measureText(s).width;
-};
-const isMobile = () =>
-  matchMedia("(max-width:760px), (max-width:1100px) and (orientation:portrait)").matches;
-const inside = (a, b) => b.path.includes(a);
-
-// Each true leaf gets a distinct angle. Allocate equal space to the labelled
-// sectors, then interpolate between their boundaries without changing leaf order.
-function angles(group, featured) {
-  const seq = group.leaves,
-    positions = new Map(seq.map((n, i) => [n, i]));
-  const bounds = featured.map((n) => [positions.get(n.leaves[0]), positions.get(n.leaves.at(-1)) + 1]);
-  const spread = [0];
-  for (let i = 1; i < bounds.length; i++) spread.push((bounds[i - 1][1] + bounds[i][0]) / 2);
-  spread.push(seq.length);
-  const base = -Math.PI / 2,
-    step = TAU / bounds.length;
-  const spreadAngle = (t) => base + t - (featured.length === 16 ? 0.042 * Math.sin(8 * t) : 0);
-  let k = 0;
-  for (let i = 0; i < seq.length; i++) {
-    if (i >= spread[k + 1]) k++;
-    const mid = (bounds[k][0] + bounds[k][1]) / 2;
-    const pos = i + 0.5;
-    const f =
-      pos < mid
-        ? (0.5 * (pos - spread[k])) / (mid - spread[k])
-        : 0.5 + (0.5 * (pos - mid)) / (spread[k + 1] - mid);
-    seq[i].a = spreadAngle(step * (k + f));
-  }
-  return new Map(featured.map((n, i) => [n, spreadAngle(step * (i + 0.5))]));
-}
-function frontier(group, limit) {
-  if (group.size <= limit) return group.leaves;
-  let list = [...group.kids];
-  while (list.length < limit) {
-    const n = list
-      .filter((x) => x.kids.length && x.kids.length + list.length - 1 <= limit)
-      .sort((a, b) => b.size - a.size)[0];
-    if (!n) break;
-    list.splice(list.indexOf(n), 1, ...n.kids);
-  }
-  return list;
-}
-function geometry() {
-  const w = plot.clientWidth,
-    h = plot.clientHeight,
-    narrow = w < 650,
-    tiny = w < 480;
-  const pad = clamp(Math.min(w, h) * 0.046, 19, 40);
-  const top = narrow ? 96 : root !== life ? 77 : 32,
-    bottom = narrow ? 108 : root !== life ? 91 : 70;
-  const room = h - top - bottom;
-  const maxTags = narrow
-    ? root === life
-      ? 10
-      : 8
-    : w < 860 || room < 470 || (root !== life && room < 560)
-      ? 12
-      : root !== life
-        ? 14
-        : 16;
-  let featured =
-    root === life
-      ? (maxTags === 16
-          ? landmarks
-          : maxTags === 14
-            ? landmarks.filter((i) => !["halo", "echino"].includes(i))
-            : maxTags === 12
-              ? [
-                  "bacteria",
-                  "brown",
-                  "ferns",
-                  "flowers",
-                  "fungi",
-                  "cnidaria",
-                  "molluscs",
-                  "insects",
-                  "rayfins",
-                  "amphibians",
-                  "birds",
-                  "mammals",
-                ]
-              : [
-                  "bacteria",
-                  "brown",
-                  "flowers",
-                  "fungi",
-                  "molluscs",
-                  "insects",
-                  "rayfins",
-                  "amphibians",
-                  "birds",
-                  "mammals",
-                ]
-        ).map((i) => names[i])
-      : frontier(root, maxTags);
-  const compact = narrow;
-  const magnify = root.size <= 4 ? 1.48 : root.size <= 6 ? 1.25 : root.size <= 8 ? 1.09 : 1;
-  const diam = compact
-    ? clamp(w / 9.6, 33, 52) * Math.min(1.25, magnify)
-    : clamp(Math.min(w / 12, room / (root === life ? 10.35 : 10.95)), 39, 83) * magnify;
-  const side = compact ? clamp(w * 0.082, 25, 49) : clamp(w * 0.161, 118, 180);
-  let orbit = Math.min((w - diam) / 2 - side, room / 2 - diam / 2 - 7);
-  const R = orbit - diam / 2 - clamp(orbit * 0.058, 9, 21);
-  const hub = clamp(R * 0.144, 17, 40);
-  const featuredAngles = angles(root, featured);
-  const cx = w / 2,
-    cy = top + room / 2;
-  const items = [],
-    branches = [],
-    rings = [],
-    subTree = [];
-  const tone = (n, k) => (root === life ? n.colour : k || n.colour);
-  function visit(n, tint) {
-    subTree.push(n);
-    n.paint = tone(n, tint);
-    n.kids.forEach((kid, i) => {
-      const local = [
-        "#297d80",
-        "#99652f",
-        "#5a72a1",
-        "#ae5a52",
-        "#418351",
-        "#875486",
-        "#27729b",
-        "#a24b70",
-        "#617c2c",
-        "#b07523",
-      ];
-      const k = n === root && root !== life ? local[i % local.length] : tint;
-      visit(kid, k);
-    });
-    if (!n.source) n.a = (n.leaves[0].a + n.leaves.at(-1).a) / 2;
-    const frac = 1 - ((0.76 * n.height) / root.height + (0.24 * Math.log(n.size)) / Math.log(root.size));
-    n.r = n === root ? hub : hub + 5 + frac * (R - hub - 5);
-    n.xy = P(n.a, n.r);
-    if (n !== root) items.push(n);
-  }
-  visit(root);
-  const fmt = (x) => x.toFixed(2);
-  function walk(n) {
-    if (!n.kids.length) return;
-    const a = n.kids[0].a,
-      b = n.kids.at(-1).a;
-    const width = fmt(clamp(0.95 + Math.log2(n.size) * 0.17, 1.1, 2.6) * (narrow ? 0.73 : 1));
-    if (n !== root)
-      branches.push(
-        '<path class="twig" data-id="' +
-          n.id +
-          '" stroke="' +
-          n.paint +
-          '" stroke-width="' +
-          width +
-          '" d="' +
-          arc(fmt(n.r), a, b) +
-          '"/>',
-      );
-    for (const c of n.kids) {
-      const cWidth =
-        (c.source ? (root.size < 30 ? 1.5 : 1.02) : clamp(1 + Math.log2(c.size) * 0.19, 1.15, 2.65)) *
-        (narrow ? 0.76 : 1);
-      const line = "M" + point(c.a, n === root ? 0 : n.r) + " L" + point(c.a, c.r);
-      branches.push(
-        '<path class="twig" data-id="' +
-          c.id +
-          '" stroke="' +
-          c.paint +
-          '" stroke-width="' +
-          fmt(cWidth) +
-          '" d="' +
-          line +
-          '"/>',
-      );
-      if (!c.source)
-        rings.push(
-          '<circle class="joint" data-id="' +
-            c.id +
-            '" data-r="' +
-            fmt(clamp(cWidth * (narrow ? 0.86 : 1.23), narrow ? 1.05 : 1.55, 3.5)) +
-            '" cx="' +
-            fmt(c.xy[0]) +
-            '" cy="' +
-            fmt(c.xy[1]) +
-            '" r="' +
-            fmt(clamp(cWidth * (narrow ? 0.86 : 1.23), narrow ? 1.05 : 1.55, 3.5)) +
-            '" stroke="' +
-            c.paint +
-            '" stroke-width="1.3" fill="var(--paper)"/>',
-        );
-      walk(c);
-    }
-  }
-  walk(root);
-  const edges = [];
-  let run;
-  for (const leaf of root.leaves) {
-    if (!run || run.paint !== leaf.paint) {
-      run = { paint: leaf.paint, a: leaf.a, b: leaf.a };
-      edges.push(run);
-    }
-    run.b = leaf.a;
-  }
-  const rims = edges
-    .filter((m) => m.a !== m.b && root.size > 13)
-    .map(
-      (m) =>
-        '<path d="' +
-        arc(fmt(R + 5), m.a - 0.003, m.b + 0.003) +
-        '" stroke="' +
-        m.paint +
-        '" opacity=".82" stroke-width="2.5" />',
-    );
-  drawing.innerHTML =
-    '<g id="world" stroke-linecap="round" stroke-linejoin="round">' +
-    rims.join("") +
-    branches.join("") +
-    rings.join("") +
-    '<g id="highlight"></g></g>';
-  paths = {};
-  for (const el of drawing.querySelectorAll("[data-id]")) (paths[el.dataset.id] ??= []).push(el);
-  layout = {
-    w,
-    h,
-    hub,
-    R,
-    diam,
-    featuredAngles,
-    featured,
-    compact,
-    cx,
-    cy,
-    items,
-    subTree,
-    room,
-    narrow,
-    pad,
-  };
-  camera();
-}
-function labelMarkup() {
-  const { w, h, cx, cy, compact, featured, featuredAngles, R, hub, diam, items } = layout;
-  const ox = cx + dx,
-    oy = cy + dy;
-  const fit = zoom <= 1.02,
-    bubble = diam * (fit ? 1 : Math.min(1.13, 0.93 + 0.15 * Math.log(zoom))),
-    radius = R * zoom + diam / 2 + clamp((R + diam) * 0.058, 9, 21);
-  const textSize = clamp(diam * 0.31, 16, root === life ? 21 : 19);
-  const html = [],
-    used = [],
-    taken = [];
-  const overlaps = (box, gap) =>
-    used.some(
-      (b) => box[0] < b[2] + gap && box[2] > b[0] - gap && box[1] < b[3] + gap && box[3] > b[1] - gap,
-    );
-  if (!fit) {
-    used.push([0, 0, $("crumbs").offsetWidth + 45, 60], [0, h - 70, 220, h], [w - 134, h - 70, w, h]);
-  }
-  const visible = (x, y, pad = 0) => x >= -pad && x <= w + pad && y >= -pad && y <= h + pad;
-  const hubSize = Math.min(105, hub * 2 * zoom);
-  if (visible(ox, oy, hubSize / 2)) {
-    used.push([ox - hubSize / 2, oy - hubSize / 2, ox + hubSize / 2, oy + hubSize / 2]);
-    html.push(
-      '<button class="hub" data-hub title="' +
-        (root === life ? "About cellular life" : "Up to " + esc(root.up.name)) +
-        '" aria-label="' +
-        (root === life ? "About cellular life" : "Up to " + esc(root.up.name)) +
-        '" style="width:' +
-        hubSize +
-        "px;height:" +
-        hubSize +
-        "px;left:" +
-        ox +
-        "px;top:" +
-        oy +
-        "px;font-size:" +
-        clamp(hubSize * 0.385, 14, 32) +
-        'px">' +
-        (root === life ? "Life" : icon("prev")) +
-        "</button>",
-    );
-  }
-  const candidates = fit
-    ? featured
-    : [
-        ...(chosen ? [chosen] : []),
-        ...(zoom < 3.3 ? featured : []),
-        ...items
-          .filter((n) => n.source || n.size <= root.size / (zoom * 4))
-          .sort((a, b) => (zoom > 6 ? Number(!!b.source) - Number(!!a.source) : b.size - a.size)),
-      ];
-  for (const n of candidates) {
-    const a = featuredAngles.get(n) ?? n.a;
-    const [px, py] = P(a, radius);
-    const x = px + ox,
-      y = py + oy;
-    const left = px < 0;
-    if (!visible(x, y, bubble / 2) || taken.includes(n)) continue;
-    let d = bubble;
-    const t =
-      fit && compact && root === life
-        ? { brown: "Kelp", flowers: "Flowers", rayfins: "Ray-fins" }[n.id] || title(n)
-        : fit
-          ? title(n)
-          : n.name;
-    let avail = (left ? x : w - x) - d / 2 - 17;
-    let cap = !compact || !fit;
-    if (cap && avail < 65) cap = false;
-    const maxWidth = Math.min(220, Math.floor(avail));
-    const textWidth = cap ? Math.min(maxWidth, lengthOf(t, textSize) + 5) : 0;
-    const lines = cap ? Math.ceil((lengthOf(t, textSize) + 3) / maxWidth) : 0;
-    const half = Math.max(d / 2, lines * textSize * 0.55 + (n.source ? 0 : 10));
-    const box = [
-      x - d / 2 - (left && cap ? textWidth + 11 : 0),
-      y - half,
-      x + d / 2 + (!left && cap ? textWidth + 11 : 0),
-      y + half,
-    ];
-    if (!fit && (overlaps(box, 8) || box[0] < 4 || box[1] < 5 || box[2] > w - 4 || box[3] > h - 5))
-      continue;
-    used.push(box);
-    taken.push(n);
-    let sub = n.source ? "" : number(n);
-    if (n.source && root.size <= 6 && maxWidth >= 130) sub = n.sci;
-    let caption = cap
-      ? '<span class="caption" style="max-width:' +
-        maxWidth +
-        'px"><b>' +
-        esc(t) +
-        "</b>" +
-        (sub ? "<small>" + esc(sub) + "</small>" : "") +
-        "</span>"
-      : "";
-    if (fit && compact) {
-      const low = py >= 0;
-      const off = Math.sign(px) * clamp(Math.abs(px) * 0.25, 0, 24);
-      const edge = Math.sqrt(Math.max(0, (R + 7) ** 2 - (Math.abs(py) + d / 2 + 5) ** 2));
-      const gutter =
-        Math.abs(px) < 1
-          ? Math.min(w * 0.52, 187)
-          : Math.min(
-              w / 2 - 7 - edge,
-              Math.abs(px) * 2 + Math.abs(off) * 2 - 10,
-              root.size > 8 ? Math.min(128, w * 0.292) : Math.min(144, w * 0.35),
-            );
-      const centre =
-        Math.abs(px) < 1
-          ? ox
-          : clamp(
-              ox + Math.sign(px) * Math.max(Math.abs(px + off), edge + gutter / 2),
-              gutter / 2 + 5,
-              w - gutter / 2 - 5,
-            );
-      const offset = low ? "top:calc(100% + 6px)" : "bottom:calc(100% + 6px);top:auto";
-      caption =
-        '<span class="above" style="width:' +
-        gutter +
-        "px;left:" +
-        (centre - x + d / 2) +
-        "px;" +
-        offset +
-        '">' +
-        esc(t) +
-        "</span>";
-    } else if (fit && cap) {
-      const move =
-        Math.sign(py) *
-        bubble *
-        clamp(
-          (Math.abs(py / radius) - 0.68) * 1.75,
-          0,
-          root === life ? 0.43 : Math.abs(px) < 1 ? 0.61 : 0.35,
-        );
-      caption = caption.replace('style="max-width:', 'style="margin-top:' + move + "px;max-width:");
-    }
-    html.push(
-      '<button class="tag ' +
-        (left ? "left " : "") +
-        (n === chosen ? "chosen" : "") +
-        '" data-node="' +
-        n.id +
-        '" aria-label="' +
-        esc(n.name + (n.source ? "" : ", " + number(n))) +
-        '" style="left:' +
-        x +
-        "px;top:" +
-        y +
-        "px;width:" +
-        d +
-        "px;height:" +
-        d +
-        "px;--branch:" +
-        n.paint +
-        ";--labels:" +
-        textSize +
-        'px">' +
-        image(n) +
-        caption +
-        "</button>",
-    );
-  }
-  if (zoom > 1.32) {
-    // As the outside of the tree recedes, give the visible forks names.
-    // Only place a name where the complete label and its target fit.
-    const lines = [];
-    // Check possible labels against the projected branches, including curved forks.
-    function sample(x, y) {
-      const px = x * zoom + ox,
-        py = y * zoom + oy;
-      if (visible(px, py)) lines.push([px, py]);
-    }
-    for (const n of items) {
-      const r = n.up === root ? 0 : n.up.r,
-        segment = n.r - r;
-      const count = clamp(Math.ceil((segment * zoom) / 7), 1, 90);
-      for (let i = 0; i <= count; i++) sample(...P(n.a, r + (segment * i) / count));
-      if (n.kids.length) {
-        const a = n.kids[0].a,
-          span = n.kids.at(-1).a - a;
-        const steps = clamp(Math.ceil((span * n.r * zoom) / 7), 1, 120);
-        for (let i = 0; i <= steps; i++) sample(...P(a + (span * i) / steps, n.r));
-      }
-    }
-    const named = items.filter((n) => !n.source && !taken.includes(n)).sort((a, b) => b.size - a.size);
-    let places = 0;
-    for (const n of named) {
-      if (places >= Math.max(3, Math.floor((w * h) / 85000))) break;
-      if (n.size < Math.min(12, root.size / (4 * zoom)) && zoom < 3) continue;
-      const x = ox + n.xy[0] * zoom,
-        y = oy + n.xy[1] * zoom;
-      if (!visible(x, y, -15)) continue;
-      const text = title(n),
-        width = lengthOf(text, 16) + 26;
-      if (width > 195) continue;
-      const dir = Math.sign(n.xy[0]) || 1;
-      const score = (side) => {
-        const l = side === 1 ? x + 8 : x - 8 - width;
-        let count = 0;
-        for (const [u, v] of lines) if (l <= u && u <= l + width && Math.abs(v - y) < 14) count++;
-        return count;
-      };
-      const choices = [dir, -dir].map((side) => [side, score(side)]).sort((a, b) => a[1] - b[1]);
-      for (const [side, hits] of choices) {
-        if (hits > 7) continue;
-        const l = side === 1 ? x + 8 : x - 8 - width;
-        const box = [Math.min(l, x) - 2, y - 14, Math.max(l + width, x) + 2, y + 14];
-        if (box[0] < 6 || box[2] > w - 6 || overlaps(box, 14)) continue;
-        html.push(
-          '<button data-node="' +
-            n.id +
-            '" class="junction ' +
-            (side < 0 ? "reverse" : "") +
-            '" style="left:' +
-            l +
-            "px;top:" +
-            y +
-            "px;width:" +
-            width +
-            "px;--branch:" +
-            n.paint +
-            '">' +
-            esc(text) +
-            "</button>",
-        );
-        taken.push(n);
-        used.push(box);
-        places++;
-        break;
-      }
-    }
-  }
-  return html.join("");
-}
-function camera() {
-  const { cx, cy, w, h, R } = layout;
-  const limit = R * zoom + Math.min(w, h) * 0.2,
-    dist = Math.hypot(dx, dy);
-  if (dist > limit) {
-    dx *= limit / dist;
-    dy *= limit / dist;
-  }
-  $("world").setAttribute(
-    "transform",
-    "translate(" + (cx + dx) + "," + (cy + dy) + ") scale(" + zoom + ")",
-  );
-  $("map").toggleAttribute("data-zoomed", zoom > 1.02);
-  if (zoom !== layout.renderZoom) {
-    for (const el of drawing.querySelectorAll(".joint"))
-      el.setAttribute("r", Math.min(+el.dataset.r * zoom, 4.5) / zoom);
-    layout.renderZoom = zoom;
-  }
-  const keep = labels.contains(document.activeElement) ? document.activeElement.dataset.node : null;
-  labels.innerHTML = labelMarkup();
-  if (keep) (labels.querySelector('[data-node="' + keep + '"]') || plot).focus({ preventScroll: true });
-  $("scale").textContent = Math.round(zoom * 100) + "%";
-  $("out").disabled = zoom <= 1;
-  $("in").disabled = zoom >= maxZoom();
-  $("hint").textContent =
-    zoom > 1
-      ? "Drag to move · Select a branch"
-      : root.size < 14
-        ? "Select a species to read more"
-        : "Select a branch to explore";
-  highlight(null);
-}
-function highlight(n) {
-  const show = n || chosen;
-  drawing.classList.toggle("has-hover", !!n);
-  for (const el of drawing.querySelectorAll(".lit")) el.classList.remove("lit");
-  if (n)
-    for (const x of layout.subTree)
-      if (inside(n, x) || inside(x, n)) paths[x.id]?.forEach((e) => e.classList.add("lit"));
-  if (!show || show === root) {
-    $("highlight").innerHTML = "";
-    return;
-  }
-  let d = "";
-  for (let x = show; x !== root && x.up; x = x.up) {
-    const p = x.up;
-    d += "M" + point(x.a, x.r) + " L" + point(x.a, p.r) + " ";
-    if (p !== root && p.a !== x.a) d += arc(p.r, Math.min(p.a, x.a), Math.max(p.a, x.a)) + " ";
-  }
-  $("highlight").innerHTML =
-    '<path class="focusline" stroke="var(--paper)" stroke-width="4.5" d="' +
-    d +
-    '"/><path class="focusline" stroke="' +
-    show.paint +
-    '" stroke-width="2.7" d="' +
-    d +
-    '"/>';
-}
-function reset() {
-  zoom = 1;
-  dx = dy = 0;
-  hideTip();
-  camera();
-}
-function maxZoom() {
-  return clamp(root.size * 0.15, 4, 65);
-}
-function zoomAt(target, x, y) {
-  // A zoom button has no pointer location. Keep a nearby tip in reach as
-  // the user moves past the central forks. Wheel and pinch keep their anchor.
-  if (x === undefined) {
-    x = layout.cx;
-    y = layout.cy;
-    if (target > zoom) {
-      const targetLeaf = chosen || (root === life ? features[feature] : root.rep);
-      const [px, py] = targetLeaf.xy;
-      const tx = dx + px * zoom,
-        ty = dy + py * zoom;
-      if (Math.abs(tx) < layout.w * 0.5 && Math.abs(ty) < layout.h * 0.5) {
-        x += tx;
-        y += ty;
-      }
-    }
-  }
-  const next = clamp(target, 1, maxZoom());
-  if (next === 1) {
-    reset();
-    return;
-  }
-  const ratio = next / zoom;
-  dx = (x - layout.cx) * (1 - ratio) + dx * ratio;
-  dy = (y - layout.cy) * (1 - ratio) + dy * ratio;
-  zoom = next;
-  hideTip();
-  camera();
-}
-
-function jump(n, label, cls = "", arrow = "") {
-  return (
-    '<button data-open="' +
-    n.id +
-    '" class="' +
-    cls +
-    '">' +
-    esc(label) +
-    (arrow ? icon(arrow) : "") +
-    "</button>"
-  );
-}
 const focalPoints = {
   "falco-peregrinus": "50% 13%",
   "alcedo-atthis": "50% 32%",
@@ -847,283 +257,15 @@ function photoButton(n) {
     "</span></button>"
   );
 }
-function listRow(n, cls = "result", action = "open") {
-  return (
-    '<button class="' +
-    cls +
-    '" data-' +
-    action +
-    '="' +
-    n.id +
-    '">' +
-    image(n, 'loading="lazy"') +
-    "<span>" +
-    esc(n.name) +
-    "<small>" +
-    esc(n.source ? n.sci : number(n)) +
-    "</small></span>" +
-    icon("next") +
-    "</button>"
-  );
-}
-function lineage(arr, latin = false) {
-  return (
-    '<ol class="lines">' +
-    arr
-      .map(
-        (n) =>
-          '<li style="--colour:' +
-          n.colour +
-          '"><button data-open="' +
-          n.id +
-          '">' +
-          esc(n.name) +
-          (latin && n.sci !== n.name && n.sci.length < 19 ? "<small>" + esc(n.sci) + "</small>" : "") +
-          "</button></li>",
-      )
-      .join("") +
-    "</ol>"
-  );
-}
-function ancestry(n) {
-  showDialog(
-    "Lineage of " + n.name,
-    '<p class="minor">From the common ancestor of living cells to ' +
-      esc(n.name) +
-      ". Open any branch to explore it.</p>" +
-      lineage(n.path, true),
-  );
-}
-const closeSymbol = icon("close");
-function shareBtn() {
-  return (
-    '<button data-share title="Copy a link to this view" aria-label="Copy link">' +
-    icon("share") +
-    "</button>"
-  );
-}
-const connections = [
-  ["euprymna-scolopes", "aliivibrio-fischeri", "The squid and its luminous partner"],
-  ["pisum-sativum", "rhizobium-leguminosarum", "A partnership inside a pea root"],
-  ["pieris-brassicae", "brassica-oleracea", "A caterpillar and its food plant"],
-  ["megaptera-novaeangliae", "hippopotamus-amphibius", "The closest living relatives of whales"],
-  ["alcedo-atthis", "crocodylus-niloticus", "Two branches of the archosaurs"],
-  ["homo-sapiens", "pan-paniscus", "Our place among the apes"],
-  ["amanita-muscaria", "homo-sapiens", "The common ancestry of fungi and animals"],
-  ["quercus-robur", "macrocystis-pyrifera", "Two kinds of forest"],
-  ["orcinus-orca", "tursiops-truncatus", "The largest dolphin"],
-  ["falco-peregrinus", "ara-macao", "A falcon’s unexpected relatives"],
-  ["vulpes-vulpes", "phoca-vitulina", "From land to sea"],
-  ["pteropus-vampyrus", "apus-apus", "Two independent origins of flight"],
-  ["mola-mola", "rhincodon-typus", "Two branches of large ocean fish"],
-  ["agalychnis-callidryas", "ambystoma-mexicanum", "Frogs and salamanders"],
-  ["anguis-fragilis", "natrix-natrix", "Two ways to lose legs"],
-  ["coccinella-septempunctata", "danaus-plexippus", "Two insects that transform as they grow"],
-  ["solanum-lycopersicum", "solanum-tuberosum", "Close relatives in the kitchen"],
-  ["panthera-tigris", "panthera-uncia", "Two Asian cats"],
-  ["panthera-leo", "panthera-pardus", "An uncertain split"],
-  ["octopus-vulgaris", "nautilus-pompilius", "A shared past with a shell"],
-  ["drosophila-melanogaster", "saccharomyces-cerevisiae", "A fly and the yeast it feeds on"],
-];
-function related(item) {
-  const pair = connections.find(([a, b]) => item.id === a || item.id === b);
-  if (!pair) return "";
-  const [a, b, reason] = pair,
-    other = names[item.id === a ? b : a];
-  return (
-    '<div class="subhead"><span class="kicker">Compare species</span></div><button class="child" data-pair="' +
-    item.id +
-    "/" +
-    other.id +
-    '">' +
-    image(other) +
-    "<span>" +
-    esc(other.name) +
-    "<small>" +
-    esc(reason) +
-    "</small></span>" +
-    icon("compare") +
-    "</button>"
-  );
-}
-function displayNotes() {
-  const n = chosen || root;
-  const intro = root === life && !chosen;
-  const item = intro ? features[feature] : n;
-  const species = !!item.source;
-  const s = item.source;
-  const nextPair = species
-    ? '<button data-step="-1" title="Previous species" aria-label="Previous species">' +
-      icon("prev") +
-      '</button><button data-step="1" title="Next species" aria-label="Next species">' +
-      icon("next") +
-      "</button>"
-    : "";
-  const bar =
-    '<div class="bar"><div class="kicker">' +
-    (intro ? "Species in focus" : species ? "Species" : "Branch · " + number(n)) +
-    '</div><div class="flex">' +
-    nextPair +
-    (!intro
-      ? shareBtn() +
-        '<button data-back aria-label="Back to ' +
-        esc(species ? root.name : n.up.name) +
-        '" title="Back">' +
-        closeSymbol +
-        "</button>"
-      : "") +
-    "</div></div>";
-  let html = bar + photoButton(item);
-  if (!species) html += '<span class="mini">' + esc(item.rep.name) + "</span>";
-  html +=
-    "<h2>" +
-    esc(item.name) +
-    "</h2>" +
-    (item.name !== item.sci ? '<div class="latin">' + esc(item.sci) + "</div>" : "") +
-    '<p class="copy">' +
-    esc(item.note) +
-    "</p>";
-  if (species) {
-    const family = item.path.find((x) => landmarks.includes(x.id)) || item.up;
-    html += intro
-      ? jump(item, "Find in tree", "primary wide", "arrow")
-      : '<button data-comp="' +
-        item.id +
-        '" class="primary wide">Compare with another species' +
-        icon("compare") +
-        "</button>";
-    const major = [
-      names.eukaryotes,
-      names.green,
-      names.fungi,
-      names.animals,
-      names.arthropods,
-      names.vertebrates,
-      family,
-      item.up,
-    ];
-    const levels = item.path.filter((k) => major.includes(k)).slice(-3);
-    if (levels.length < 2 && item.up !== life) levels.unshift(item.up.up);
-    html +=
-      '<div class="subhead"><span class="kicker">Lineage</span><button data-line="' +
-      item.id +
-      '">Full lineage</button></div>' +
-      lineage(levels, true);
-    if (s.family)
-      html += '<div class="minor bottom">' + esc((s.order ? s.order + " · " : "") + s.family) + "</div>";
-    html +=
-      '<div class="links">' +
-      (s.taxon
-        ? '<a target="_blank" rel="noopener" href="https://www.gbif.org/species/' +
-          s.taxon +
-          '">GBIF record ↗</a>'
-        : "") +
-      '<a href="' +
-      esc(s.page) +
-      '" target="_blank" rel="noopener">Read more ↗</a><button class="link" data-image="' +
-      item.id +
-      '">Image credit</button></div>';
-    html += related(item);
-    if (s.taxon && s.status !== "ACCEPTED")
-      html +=
-        '<p class="minor bottom">GBIF lists this name as ' +
-        (s.status.includes("SYNONYM") ? "a synonym" : "doubtful") +
-        ".</p>";
-  } else {
-    html += jump(item.rep, "View species", "secondary wide", "arrow");
-    html +=
-      '<div class="subhead"><span class="kicker">Within this branch</span><button data-line="' +
-      item.id +
-      '">Full lineage</button></div>' +
-      item.kids.map((k) => listRow(k, "child")).join("");
-  }
-  notes.innerHTML = '<div class="summary">' + html + "</div>";
-  notes.scrollTop = 0;
-  const crumb =
-    root === life
-      ? "<strong>All life</strong>"
-      : '<button data-open="life" title="Return to all life">' +
-        icon("home") +
-        "All life</button>" +
-        icon("next") +
-        "<strong>" +
-        esc(root.name) +
-        "</strong>";
-  $("crumbs").innerHTML = crumb + '<span class="count">' + number(root) + "</span>";
-  $("status").textContent = item.name + ". " + (species ? item.sci : number(item)) + ". " + item.note;
-  document.title = intro
-    ? "The Tree of Life · An illustrated atlas of living organisms"
-    : item.name + " · The Tree of Life";
-}
-function frame(n) {
-  let p = n.up;
-  while (p.up && p.up.size <= (plot.clientWidth < 650 ? 8 : 12)) p = p.up;
-  return p;
-}
-function navigate(n, { push = true, scope = null, spot = 0, scroll = true } = {}) {
-  if (!n) return;
-  hideTip();
-  if (modal.open) modal.close();
-  closeSearch();
-  chosen = n.source ? n : null;
-  root = chosen ? (scope && inside(scope, n) && !scope.source ? scope : frame(n)) : n;
-  feature = spot;
-  zoom = 1;
-  dx = dy = 0;
-  displayNotes();
-  geometry();
-  if (push) {
-    const link =
-      "#" + (chosen ? root.id + "/" + chosen.id : root.id) + (feature ? "~" + features[feature].id : "");
-    if (location.hash !== link) history.pushState(null, "", link);
-  }
-  if (scroll) {
-    if (isMobile() && chosen) $("map").scrollIntoView({ block: "start" });
-    else if (window.scrollY > 0) window.scrollTo(0, 0);
-    if (
-      document.activeElement === document.body ||
-      document.activeElement === modal ||
-      document.activeElement === mainInput
-    ) {
-      (chosen ? notes : plot).focus({ preventScroll: true });
-    }
-  }
-}
-function readHash() {
-  const hash = location.hash.slice(1);
-  const [key, f] = hash.split("~"),
-    [a, b] = key.split("/");
-  const node = (id) => (Object.hasOwn(names, id) ? names[id] : null);
-  if (a === "compare" && b !== key.split("/")[2] && node(b)?.source && node(key.split("/")[2])?.source) {
-    navigate(life, { push: false, scroll: false });
-    compareResult(node(b), node(key.split("/")[2]), false);
-    return;
-  }
-  const n = node(b) || node(a) || life;
-  navigate(n, {
-    push: false,
-    scope: b ? node(a) : null,
-    spot: Math.max(0, features.indexOf(node(f))),
-    scroll: false,
-  });
-}
-function up() {
-  navigate(chosen ? root : root.up || life);
-}
-function changeFeature(dir) {
-  if (!chosen) {
-    feature = (feature + dir + features.length) % features.length;
-    displayNotes();
-    history.replaceState(null, "", "#life" + (feature ? "~" + features[feature].id : ""));
-  } else {
-    const idx = root.leaves.indexOf(chosen);
-    navigate(root.leaves[(idx + dir + root.size) % root.size], {
-      scope: root.size <= 12 ? root : null,
-      scroll: false,
-    });
-  }
-  notes.querySelector('[data-step="' + dir + '"]')?.focus({ preventScroll: true });
-}
+
+const plot = $("plot"),
+  notes = $("notes"),
+  modal = $("modal"),
+  scene = $("scene"),
+  closeSymbol = icon("close");
+const number = (n) => fmt(n.total) + " species";
+const fmt = (n) => n.toLocaleString("en-GB");
+let previousSpot = null;
 function showDialog(title, html, mode = "") {
   if (!modal.open) previousSpot = document.activeElement;
   modal.className = mode;
@@ -1200,261 +342,6 @@ const searchBox = (id, label) =>
   '">' +
   (id === "query" ? "<kbd>/</kbd>" : "") +
   "</div>";
-$("mainSearch").innerHTML =
-  searchBox("query", "Search species or groups") +
-  '<div class="results" id="options" aria-label="Search results" role="listbox" hidden></div>';
-const mainInput = $("query"),
-  options = $("options");
-mainInput.setAttribute("role", "combobox");
-mainInput.setAttribute("aria-autocomplete", "list");
-mainInput.setAttribute("aria-controls", "options");
-mainInput.setAttribute("aria-expanded", "false");
-let active = -1;
-function closeSearch(clear = true) {
-  options.hidden = true;
-  active = -1;
-  mainInput.setAttribute("aria-expanded", "false");
-  mainInput.removeAttribute("aria-activedescendant");
-  if (clear) mainInput.value = "";
-}
-function search() {
-  const q = mainInput.value;
-  const res = q.trim()
-    ? searchResults(q, all).slice(0, 24)
-    : [
-        "animals",
-        "green",
-        "fungi",
-        "birds",
-        "mammals",
-        "insects",
-        "bacteria",
-        "archaea",
-        "homo-sapiens",
-      ].map((i) => names[i]);
-  active = -1;
-  options.innerHTML =
-    res
-      .map((n, i) =>
-        listRow(n).replace(
-          "<button ",
-          '<button tabindex="-1" id="op' + i + '" role="option" aria-selected="false" ',
-        ),
-      )
-      .join("") || "<p>No matches. Try part of a common or scientific name.</p>";
-  mainInput.removeAttribute("aria-activedescendant");
-  options.hidden = false;
-  mainInput.setAttribute("aria-expanded", "true");
-  options.scrollTop = 0;
-}
-mainInput.addEventListener("input", search);
-mainInput.addEventListener("focus", search);
-mainInput.addEventListener("click", search);
-mainInput.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    e.preventDefault();
-    e.stopPropagation();
-    closeSearch();
-    mainInput.blur();
-    return;
-  }
-  if (e.key === "Tab") {
-    closeSearch(false);
-    return;
-  }
-  if (e.key === "Enter") {
-    e.preventDefault();
-    options.querySelectorAll("button")[Math.max(0, active)]?.click();
-    return;
-  }
-  if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
-  e.preventDefault();
-  if (options.hidden) search();
-  const opts = [...options.querySelectorAll("button")];
-  if (!opts.length) return;
-  active =
-    active < 0
-      ? e.key === "ArrowDown"
-        ? 0
-        : opts.length - 1
-      : (active + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
-  opts.forEach((el, i) => {
-    el.classList.toggle("active", active === i);
-    el.setAttribute("aria-selected", active === i);
-  });
-  mainInput.setAttribute("aria-activedescendant", "op" + active);
-  opts[active].scrollIntoView({ block: "nearest" });
-});
-document.addEventListener("pointerdown", (e) => {
-  if (!e.target.closest("#mainSearch") && !options.hidden) closeSearch();
-});
-function filteredList(scope, action) {
-  const field = $("filter"),
-    results = $("filtered");
-  function update() {
-    const list = searchResults(field.value, scope());
-    results.innerHTML =
-      list.map((n) => listRow(n, "result", action)).join("") || "<p>No matches in this selection.</p>";
-    results.scrollTop = 0;
-    if ($("totals"))
-      $("totals").textContent = list.length + " " + (list.length === 1 ? "entry" : "entries");
-  }
-  field.oninput = update;
-  field.onkeydown = (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      e.stopPropagation();
-      results.querySelector("button")?.click();
-    }
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      results.querySelector("button")?.focus();
-    }
-  };
-  update();
-  return update;
-}
-function browse() {
-  showDialog(
-    "Index",
-    '<div class="selectrow"><label for="scope">Show</label><select id="scope">' +
-      (root !== life ? '<option value="branch">Within ' + esc(root.name) + "</option>" : "") +
-      '<option value="all">All life</option><option value="spp">Species only</option><option value="groups">Groups only</option></select><span id="totals" class="minor"></span></div>' +
-      searchBox("filter", "Filter the index") +
-      '<div class="results" id="filtered"></div>',
-  );
-  $("scope").onchange = filteredList(() => {
-    const mode = $("scope").value;
-    return all.filter(
-      (n) =>
-        mode === "all" ||
-        (mode === "branch" && inside(root, n)) ||
-        (mode === "spp" && n.source) ||
-        (mode === "groups" && !n.source),
-    );
-  }, "open");
-}
-
-let pair = [null, null],
-  slot = 0;
-function compare(first = null, second = null, edit = first ? 1 : 0) {
-  pair = [first, second];
-  slot = edit;
-  const picks = pair.map(
-    (n, i) =>
-      '<button class="slot ' +
-      (slot === i ? "selected" : "") +
-      '" data-slot="' +
-      i +
-      '">' +
-      (n
-        ? image(n, 'class="smallpic"') + esc(n.name)
-        : "Choose " + (i ? "second" : "first") + " species") +
-      "</button>",
-  );
-  showDialog(
-    "Compare species",
-    '<div class="pair">' +
-      picks.join(icon("compare")) +
-      "</div>" +
-      searchBox("filter", "Search for " + (slot ? "second" : "first") + " species") +
-      '<div class="results" id="filtered"></div>',
-  );
-  const examples = [
-    ["alcedo-atthis", "crocodylus-niloticus"],
-    ["homo-sapiens", "amanita-muscaria"],
-    ["megaptera-novaeangliae", "hippopotamus-amphibius"],
-    ["panthera-tigris", "panthera-pardus"],
-    ["quercus-robur", "helianthus-annuus"],
-  ];
-  const initial = [...new Set([...(root !== life ? root.leaves.slice(0, 5) : []), ...features])].filter(
-    (n) => n !== pair[1 - slot],
-  );
-  const update = filteredList(() => initial, "pick");
-  function suggestions() {
-    if (!pair.some(Boolean) && !$("filter").value) {
-      $("filtered").innerHTML =
-        '<p class="minor">Try a pair</p>' +
-        examples
-          .map(
-            ([a, b]) =>
-              '<button class="example" data-pair="' +
-              a +
-              "/" +
-              b +
-              '">' +
-              image(names[a], 'class="smallpic"') +
-              "<span>" +
-              esc(names[a].name) +
-              " and " +
-              esc(names[b].name) +
-              "</span>" +
-              image(names[b], 'class="smallpic"') +
-              "</button>",
-          )
-          .join("");
-    }
-  }
-  $("filter").oninput = () => {
-    update();
-    suggestions();
-  };
-  suggestions();
-}
-function deepest(a, b) {
-  return a.path.filter((x) => inside(x, b)).at(-1);
-}
-function compareResult(a, b, remember = true) {
-  const ancestor = deepest(a, b),
-    idx = ancestor.path.length;
-  const branches = [a, b].map((n) => n.path.slice(idx));
-
-  const top = branches.map((branch) => {
-    const n = branch.at(-1);
-    return (
-      '<div class="leg"><button data-open="' +
-      n.id +
-      '">' +
-      image(n, 'class="smallpic"') +
-      esc(n.name) +
-      '</button><div class="latin">' +
-      esc(n.sci) +
-      "</div></div>"
-    );
-  });
-  const summary =
-    "The smallest group shown here that contains both species is <strong>" +
-    esc(ancestor.name) +
-    "</strong>.";
-  showDialog(
-    "Shared ancestry",
-    '<div class="common"><div class="kicker">Shared branch</div>' +
-      jump(ancestor, ancestor.name) +
-      '</div><div class="pairing">' +
-      top.join("") +
-      '</div><p class="bottom">' +
-      summary +
-      (ancestor.kids.length > 2 ? " This junction leaves the order of several splits open." : "") +
-      "</p><p>" +
-      esc(ancestor.note) +
-      '</p><details><summary>Trace both lineages</summary><p class="minor">From ' +
-      esc(ancestor.name) +
-      ' out to each species</p><div class="pair">' +
-      branches.map((p) => '<div style="width:49%;align-self:start">' + lineage(p) + "</div>").join("") +
-      '</div></details><div class="bar"><button class="secondary" style="width:auto;padding:7px 13px" data-change>Change species</button>' +
-      shareBtn() +
-      "</div>",
-  );
-  pair = [a, b];
-  const compHash = "#compare/" + a.id + "/" + b.id;
-  if (remember) history.pushState(null, "", compHash);
-}
-function guide() {
-  showDialog(
-    "A guide to the tree",
-    '<h3>Read from the centre out</h3><p>Each fork marks shared ancestry. Each outer tip represents one of the 390 species here. Follow two tips back towards the centre to find a group they share. Line length does not measure time.</p><h3>Open a branch</h3><p>Select a portrait or a line to give that group the whole circle. The numbers count species in this atlas. The index lists every group and species by name.</p><h3>Look closer</h3><p>Scroll over the tree or pinch to zoom. Drag to move. Select the percentage to fit the circle again. Use the centre arrow to move up and All life to return to the start.</p><h3>Use the keyboard</h3><p>Press / to search. Use Tab and Enter to open a portrait. With the tree in focus, press + or − to zoom, the arrow keys to move, Home to fit and Escape to go up.</p><p><button class="link" data-methods>Model, sources and image credits</button></p><button class="primary" data-dismiss>Explore the tree</button>',
-  );
-}
 async function share(btn) {
   const url = location.href;
   try {
@@ -1474,62 +361,6 @@ async function share(btn) {
     modal.querySelector("input").select();
   }
 }
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  const d = b.dataset;
-  if (d.open) navigate(names[d.open]);
-  else if (d.node && !suppress)
-    navigate(names[d.node], { scope: names[d.node].source && root.size <= 20 ? root : null });
-  else if (d.hub !== undefined && !suppress) {
-    if (root === life)
-      showDialog(
-        "Cellular life",
-        "<p>" +
-          esc(life.note) +
-          "</p>" +
-          life.kids.map((x) => listRow(x)).join("") +
-          '<button class="link bottom" data-methods>Read about the two branches</button>',
-      );
-    else navigate(root.up);
-  } else if (d.back !== undefined) up();
-  else if (d.image) openImage(names[d.image]);
-  else if (d.line) ancestry(names[d.line]);
-  else if (d.step) changeFeature(+d.step);
-  else if (d.share !== undefined) share(b);
-  else if (d.dismiss !== undefined) modal.close();
-  else if (d.comp) compare(names[d.comp]);
-  else if (d.slot) compare(...pair, +d.slot);
-  else if (d.pick) {
-    pair[slot] = names[d.pick];
-    if (pair.every(Boolean)) compareResult(...pair);
-    else compare(...pair, 1 - slot);
-  } else if (d.pair) compareResult(...d.pair.split("/").map((id) => names[id]));
-  else if (d.change !== undefined) compare(...pair, 1);
-  else if (d.methods !== undefined) {
-    modal.close();
-    $("methods").open = true;
-    $("methods").scrollIntoView();
-    $("methods").querySelector("summary").focus({ preventScroll: true });
-  }
-});
-modal.addEventListener("click", (e) => {
-  if (e.target === modal) {
-    let box = modal.getBoundingClientRect();
-    if (e.clientX < box.left || e.clientY < box.top || e.clientX > box.right || e.clientY > box.bottom)
-      modal.close();
-  }
-});
-modal.addEventListener("close", () => {
-  if (location.hash.startsWith("#compare/"))
-    history.replaceState(null, "", "#" + root.id + (chosen ? "/" + chosen.id : ""));
-  if (previousSpot?.isConnected && document.activeElement === document.body)
-    previousSpot.focus({ preventScroll: true });
-});
-$("brand").onclick = () => navigate(life);
-$("browse").onclick = browse;
-$("guide").onclick = guide;
-$("compareBtn").onclick = () => compare(chosen);
 $("credits").onclick = () =>
   showDialog(
     "Image credits",
@@ -1550,9 +381,6 @@ $("credits").onclick = () =>
         )
         .join(""),
   );
-$("in").onclick = () => zoomAt(zoom * 1.5);
-$("out").onclick = () => zoomAt(zoom / 1.5);
-$("scale").onclick = $("fitTree").onclick = reset;
 if (!document.fullscreenEnabled) $("expand").hidden = true;
 $("expand").onclick = async () => {
   try {
@@ -1567,160 +395,955 @@ document.addEventListener("fullscreenchange", () => {
   $("expand").innerHTML = icon(on ? "close" : "full");
   $("expand").setAttribute("aria-label", ($("expand").title = on ? "Exit full screen" : "Full screen"));
 });
-let hover = null;
-function hideTip() {
-  $("tip").hidden = true;
-  if (hover) {
-    hover = null;
-    highlight(null);
+
+for (const n of nodes) {
+  n.leaf = !!n.source;
+  if (n.leaf) {
+    n.total = 1;
+    n.extinct = !!n.source.period;
+    n.dead = +n.extinct;
+  } else setTotals(n, reg.b[n.id], reg.x[n.id]);
+}
+for (const n of photos) {
+  const [a, trail] = editorialRoute(n.id);
+  if (trail) {
+    const branch = subclade(names[reg.spine[a]], trail);
+    n.path = [...branch.path, n];
   }
 }
-function hoverOn(n, x, y) {
-  if (hover !== n) {
-    hover = n;
-    highlight(n);
-    $("tip").innerHTML =
-      esc(n.name) + "<small>" + esc(n.source ? n.sci : number(n) + " · " + n.rep.name) + "</small>";
-    $("tip").hidden = false;
-  }
-  const tip = $("tip");
-  tip.style.left = clamp(x + 16, 6, layout.w - tip.offsetWidth - 6) + "px";
-  tip.style.top = (y < tip.offsetHeight + 28 ? y + 24 : y - tip.offsetHeight - 13) + "px";
-}
-const pointers = new Map();
-let drag,
-  dist = 0,
-  suppress = false;
-function local(e) {
-  const rect = plot.getBoundingClientRect();
-  return [e.clientX - rect.left, e.clientY - rect.top];
-}
-function middle() {
-  const [[x, y], [a, b]] = [...pointers.values()];
-  return [(x + a) / 2, (y + b) / 2, Math.hypot(a - x, b - y)];
-}
-plot.addEventListener("pointerdown", (e) => {
-  if (e.button !== 0) return;
-  const pos = local(e);
-  pointers.set(e.pointerId, pos);
-  hideTip();
-  if (pointers.size === 1) {
-    drag = pos;
-    suppress = false;
-  }
-  if (pointers.size === 2) {
-    const [x, y, d] = middle();
-    drag = [x, y];
-    dist = d;
-    suppress = true;
-  }
-  if (!e.target.closest("button")) plot.focus({ preventScroll: true });
+features.splice(1, 0, names["tyrannosaurus-rex"], names["homo-sapiens"], names["mammuthus-primigenius"]);
+Object.assign(short, {
+  ornithischia: "Bird-hipped dinosaurs",
+  whaleline: "Whale lineage",
+  therapsids: "Therapsids",
+  tyrants: "Tyrannosaurids",
+  horned: "Horned dinosaurs",
+  neanderkin: "Humans & Neanderthals",
+  elephantini: "Mammoths & Asian elephants",
+  panarthro: "Arthropods & kin",
+  green: "Green plants",
+  hominini: "Humans & chimps",
+  ornithodira: "Dinosaurs & pterosaurs",
+  synapsids: "Mammals & kin",
+  sar: "SAR group",
 });
-plot.addEventListener("pointermove", (e) => {
-  const [x, y] = local(e);
-  if (!pointers.has(e.pointerId)) {
-    if (e.pointerType === "touch" || pointers.size) return;
-    const t = e.target.closest("[data-id],[data-node]");
-    if (!t) {
-      hideTip();
-      return;
-    }
-    const n = names[t.dataset.id || t.dataset.node];
-    if (
-      t.dataset.node &&
-      (t.classList.contains("junction") || t.querySelector(".caption") || t.querySelector(".above"))
-    ) {
-      if (hover !== n) {
-        hideTip();
-        hover = n;
-        highlight(n);
+const ageNotes = {
+  mammals: [
+    "About 187 million years ago",
+    "A comparison of platypus, echidna and other mammal genomes dates the split between egg-laying mammals and the lineage that gives birth to live young.",
+    "https://www.nature.com/articles/s41586-020-03039-0",
+  ],
+  monotremes: [
+    "About 55 million years ago",
+    "A genome study estimates that the ancestors of the platypus and echidnas separated around this time.",
+    "https://www.nature.com/articles/s41586-020-03039-0",
+  ],
+  birds: [
+    "At least 66.7 million years ago",
+    "The Belgian fossil Asteriornis places relatives of living birds in the Cretaceous, before the mass extinction. The earliest split among their ancestors goes back further.",
+    "https://www.repository.cam.ac.uk/items/a1c366b7-1012-46f2-8e3f-91f3c344a478/full",
+  ],
+  dinosaurs: [
+    "About 230 million years ago",
+    "Several groups of dinosaurs already existed in the Late Triassic. Their fossils give us a minimum age for the common ancestor.",
+    "https://www.nhm.ac.uk/discover/where-did-dinosaurs-come-from.html",
+  ],
+  flowers: [
+    "Over 130 million years ago",
+    "Flowering plants were present in the Early Cretaceous. The exact date when their living lineages began to separate is uncertain.",
+    "https://www.bristol.ac.uk/news/2010/7321.html",
+  ],
+  land: [
+    "About 475 million years ago",
+    "One molecular clock study places the first split among living land plants in the Ordovician. Estimates depend on which fossils researchers use to calibrate the clock.",
+    "https://pubmed.ncbi.nlm.nih.gov/23445823/",
+  ],
+  insects: [
+    "About 479 million years ago",
+    "A genetic study places the origin of insects in the Early Ordovician. This estimate predates the first evidence of insect flight.",
+    "https://pubmed.ncbi.nlm.nih.gov/25378627/",
+  ],
+  life: [
+    "About 4.2 billion years ago",
+    "One genetic study places the last universal common ancestor of living cells this far back. Estimates vary considerably.",
+    "https://www.nature.com/articles/s41559-024-02461-1",
+  ],
+  hominini: [
+    "6–8 million years ago",
+    "The human and chimpanzee lineages separated in Africa. Both continued to evolve.",
+    "https://humanorigins.si.edu/education/frequently-asked-questions",
+  ],
+  neanderkin: [
+    "550,000–765,000 years ago",
+    "One genome study estimated when the ancestors of modern humans separated from the population ancestral to Neanderthals and Denisovans.",
+    "https://www.nature.com/articles/nature12886",
+  ],
+  archosaurs: [
+    "About 240 million years ago",
+    "This estimate refers to the split between the crocodile line and the line leading to dinosaurs and pterosaurs.",
+    "https://news.ucsc.edu/2014/12/crocodile-genomes/",
+  ],
+  whalehippo: [
+    "About 54 million years ago",
+    "This estimate dates the split between the lineages leading to hippos and whales.",
+    "https://academic.oup.com/mspecies/article/51/982/100/5661028",
+  ],
+  elephantini: [
+    "About 6.7 million years ago",
+    "A study of mitochondrial DNA placed the split between the mammoth and Asian elephant lineages around this time.",
+    "https://pubmed.ncbi.nlm.nih.gov/17676977/",
+  ],
+  elephants: [
+    "About 7.6 million years ago",
+    "This estimate dates the separation of African elephants from the line leading to mammoths and Asian elephants.",
+    "https://pubmed.ncbi.nlm.nih.gov/17676977/",
+  ],
+  coelurosaurs: [
+    "More than 150 million years ago",
+    "Bird-like dinosaurs already existed by this time. Their shared ancestor with tyrannosaurs must have lived earlier.",
+    "https://www.nhm.ac.uk/discover/why-are-birds-the-only-surviving-dinosaurs.html",
+  ],
+  amniotes: [
+    "Over 300 million years ago",
+    "The oldest known amniote bones set a minimum age for this fork. Footprints from Australia may push the split considerably further back.",
+    "https://www.nhm.ac.uk/discover/news/2025/may/earliest-reptile-footprints-could-be-first-known-signs-true-terrestrial-life.html",
+  ],
+};
+const examples = [
+  ["tyrannosaurus-rex", "alcedo-atthis"],
+  ["homo-sapiens", "homo-neanderthalensis"],
+  ["mammuthus-primigenius", "elephas-maximus"],
+  ["balaenoptera-musculus", "hippopotamus-amphibius"],
+  ["homo-sapiens", "amanita-muscaria"],
+  ["alcedo-atthis", "crocodylus-niloticus"],
+];
+let root = life,
+  chosen = null,
+  pair = null,
+  sheet = null,
+  feature = 0,
+  mode = "tree",
+  epoch = 0,
+  screenHash = "",
+  menuEpoch = 0;
+const ref = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)} ↗</a>`;
+const mark = (n) =>
+  n.extinct ? '<span class="died" title="Extinct" aria-label="Extinct">† </span>' : "";
+const jump = (n, label, cls = "") => `<button data-open="${n.id}" class="${cls}">${esc(label)}</button>`;
+const pic = (n) => (n.photo ? image(n) : emblem(n));
+const totalTag = (n) => (n.total !== undefined ? number(n) : n.sci);
+const rowTitle = (n) =>
+  n.leaf ? (n.name !== n.sci ? n.sci : n.source?.period || n.interval || "") : totalTag(n);
+const subtext = (n) => [n.extinct ? "Extinct" : "", rowTitle(n)].filter(Boolean).join(" · ");
+function listRow(n, action = "open", cls = "result") {
+  const data = n.id ? `data-${action}="${n.id}"` : `data-slot="${n.slot}" data-act="${action}"`;
+  return `<button class="${cls}" ${data}>${pic(n)}<span>${mark(n)}${esc(n.name)}<small>${esc(subtext(n))}</small></span>${icon("next")}</button>`;
+}
+function pathList(list) {
+  return (
+    '<ol class="lines">' +
+    list
+      .map(
+        (n) =>
+          `<li style="--colour:${n.colour}"><button data-open="${n.id}">${esc(n.name)}${n.name !== n.sci ? "<small>" + esc(n.sci) + "</small>" : ""}</button></li>`,
+      )
+      .join("") +
+    "</ol>"
+  );
+}
+function fullLine(id) {
+  const n = names[id];
+  showDialog(
+    n.name,
+    `<p class="minor">Follow the named branches from cellular life. Select any group to open it.</p>${pathList(n.path)}`,
+  );
+}
+const shareButton = () =>
+  `<button data-share aria-label="Copy link" title="Copy link">${icon("share")}</button>`;
+const closeButton = () =>
+  `<button data-end title="Close comparison" aria-label="Close comparison">${icon("close")}</button>`;
+function summaryLine(n) {
+  return `<div class="subhead"><span class="kicker">Lineage</span><button data-line="${n.id}">Full lineage</button></div>${pathList(n.path.slice(-4, -1))}`;
+}
+function statusLabel(n) {
+  if (n.leaf) return n.extinct ? "Extinct species" : n.extra ? "Species record" : "Species";
+  return n.extinct ? "Extinct group" : n.extra ? "Classification" : "Branch";
+}
+function links(n) {
+  const s = n.source,
+    entry = n.extra ? [null, null, n.taxon] : reg.links[n.id],
+    id = entry?.[2];
+  let out = "";
+  if (s?.taxon) out += ref("https://www.gbif.org/species/" + s.taxon, "GBIF");
+  if (id < 0) out += `<button class="link" data-pb="${n.id}">Fossil record</button>`;
+  if (id > 0) out += ref("https://tree.opentreeoflife.org/taxonomy/browse?id=" + id, "Open Tree");
+  if (s?.page) out += ref(s.page, "Read more");
+  if (n.photo) out += `<button class="link" data-image="${n.photo}">Image credit</button>`;
+  return `<div class="links">${out}</div>`;
+}
+function ageCard(n) {
+  const age = ageNotes[n.id];
+  return age
+    ? `<div class="date"><h3>${age[0]}</h3><p>${age[1]} ${ref(age[2], "Source")}</p></div>`
+    : "";
+}
+function exampleRow(a, b) {
+  const [l, r] = [names[a], names[b]];
+  return `<button class="example" data-pair="${a}/${b}"><span class="two">${pic(l)}${pic(r)}</span><span>${esc(l.name)} <i>and</i> ${esc(r.name)}</span>${icon("next")}</button>`;
+}
+function sampleNotes(n) {
+  return `<div class="bar"><span class="kicker">Species in focus</span><div class="flex"><button data-step="-1" aria-label="Previous species">${icon("prev")}</button><button data-step="1" aria-label="Next species">${icon("next")}</button></div></div>
+ ${photoButton(n)}<h2>${mark(n)}${esc(n.name)}</h2><p class="latin">${esc(n.sci)}</p>
+ <p class="copy">${esc(n.note)}</p>
+ <button class="primary wide" data-open="${n.id}">Find in tree ${icon("arrow")}</button>
+ <div class="subhead"><span class="kicker">Shared ancestry</span></div>
+ ${examples
+   .slice(0, 3)
+   .map((t) => exampleRow(...t))
+   .join("")}`;
+}
+function fieldNotes(n) {
+  const leaf = n.leaf;
+  let age = n.source?.period;
+  const title = `<h2>${mark(n)}${esc(n.name)}</h2>${n.sci !== n.name ? `<p class="latin">${esc(n.sci)}</p>` : ""}`;
+  let info = "";
+  if (n.extra) {
+    const classification = `<em>${esc(n.sci)}</em> belongs to ${esc(n.up.name)}. The nearest illustrated group is ${jump(n.anchor, n.anchor.name, "link")}.`;
+    info = leaf
+      ? classification
+      : `This group lies within ${jump(n.up, n.up.name, "link")}. Select a species to trace its ancestry.`;
+    if (n.interval)
+      info += `<p class="record">Fossil intervals in the Paleobiology Database<br><b>${esc(n.interval)}</b></p>`;
+  }
+  const back =
+    n === life
+      ? ""
+      : `<button data-open="${n.up.id}" title="Up to ${esc(n.up.name)}" aria-label="Parent branch">${icon("prev")}</button>`;
+  const bar = `<div class="bar"><span class="kicker">${statusLabel(n)}</span><div class="flex">${shareButton()}${back}</div></div>`;
+  const description = `<p class="copy">${n.note ? esc(n.note) : info}</p>`;
+  if (leaf)
+    return (
+      bar +
+      (n.photo ? photoButton(n) : emblem(n, true)) +
+      title +
+      (age ? `<span class="era">${age}</span>` : "") +
+      description +
+      `<button class="primary wide" data-comp="${n.id}">Compare with another species ${icon("compare")}</button>
+ ${photoControl(n)}${summaryLine(n)}${links(n)}
+ ${n.extra ? '<p class="minor provenance">This placement follows the ' + (n.extinct ? "Paleobiology Database" : "Open Tree Taxonomy") + ". The catalogue uses scientific names to match records.</p>" : ""}`
+    );
+  return (
+    bar +
+    (n.photo ? photoButton(n) : "") +
+    title +
+    `<div class="totals">${number(n)}${n.dead ? " · " + fmt(n.dead) + " marked extinct" : ""}</div>` +
+    description +
+    `<button class="primary wide" data-index="${n.id}">Browse ${number(n)} ${icon("list")}</button>` +
+    (n.photo ? `<p class="minor pictured">Pictured here · ${jump(n.rep, n.rep.name, "link")}</p>` : "") +
+    ageCard(n) +
+    (n.kids.length
+      ? `<div class="subhead"><span class="kicker">Branches</span><button data-line="${n.id}">Full lineage</button></div>${n.kids.map((c) => listRow(c, "open", "child")).join("")}`
+      : summaryLine(n)) +
+    links(n)
+  );
+}
+function compareNotes() {
+  const [a, b] = pair,
+    common = lca(a, b);
+  const depth = common.path.length - 1;
+  const evidence = !common.extra && !a.extra && !b.extra && common.kids.length === 2;
+  const date = !a.extra && !b.extra ? ageCard(common) : "";
+  return `<div class="bar"><span class="kicker">Compare species</span><div class="flex">${shareButton()}${closeButton()}</div></div>
+ ${pair.map((n, i) => `<div class="pin" style="--tone:${pairTones[i]}"><button data-open="${n.id}" title="Open species">${pic(n)}<span><b>${String.fromCharCode(65 + i)}</b> ${mark(n)}${esc(n.name)}<small>${esc(n.sci === n.name ? n.source?.period || "" : n.sci)}</small></span></button><button data-change="${i}">Change</button></div>`).join("")}
+ <div class="answer"><span class="kicker">${evidence ? "Last common ancestor" : "Closest shared branch"}</span>
+ <h2>${esc(common.name)}</h2>${common.name === common.sci ? "" : `<p class="latin">${esc(common.sci)}</p>`}
+ <p class="copy">${evidence ? "The green fork represents the ancestral population from which both lineages descend." : "This is the smallest group shown that contains both species. Their last common ancestor may have lived more recently than this fork suggests."}</p>
+ <button class="primary wide" data-routes>Trace both lineages ${icon("branch")}</button>
+ ${date}${common.note ? `<p class="description">${esc(common.note)}</p>` : ""}
+ ${jump(common, "Explore " + common.name, "secondary wide")}
+ <button class="depth" data-line="${common.id}">${depth ? fmt(depth) + " named " + (depth === 1 ? "step" : "steps") + " from cellular life" : "At the root of cellular life"} ${icon("next")}</button>
+ <p class="minor">Every named group counts as one step. Some lineages have been studied in more detail than others. The count gives no measure of time.</p></div>`;
+}
+function routes() {
+  const [a, b] = pair,
+    m = lca(a, b);
+  showDialog(
+    "The two lineages",
+    `<p>Both paths begin at ${jump(m, m.name, "link")}. The list includes groups that the drawing skips to make room for the labels.</p><details class="commonTrail"><summary>Shared path from cellular life</summary>${pathList(m.path)}</details><div class="routes">${pair.map((n, i) => `<div style="--tone:${pairTones[i]}"><h3>${String.fromCharCode(65 + i)} · ${esc(n.name)}</h3>${pathList(n.path.slice(m.path.length))}</div>`).join("")}</div>`,
+  );
+}
+function breadcrumbs() {
+  const n = pair ? lca(...pair) : root;
+  const item = (key, label, cls = "") =>
+    `<button data-open="${key.id}" class="${cls}" title="${esc(label)}">${esc(label)}</button>`;
+  const home = item(life, "All life", "home");
+  if (pair)
+    return `${home} ${icon("next")}<button data-line="${n.id}" class="shared-title" title="Shared path to ${esc(n.name)}">${esc(fmtName(n))}</button>`;
+  if (n === life && !pair && !sheet)
+    return `<strong>All life</strong><span class="count">${number(life)}</span>`;
+  const up =
+    n !== life
+      ? `<button class="go-up" data-open="${n.up.id}" title="Up to ${esc(n.up.name)}" aria-label="Up to ${esc(n.up.name)}">${icon("prev")}</button>`
+      : "";
+  return `${up}${home}${n.path.length > 2 ? `<button class="more" title="Show lineage" aria-label="Show lineage" data-line="${n.id}">…</button>` : ""}${n.up && n.up !== life ? item(n.up, displayName(n.up), "intermediate") : ""}
+ ${icon("next")}<strong title="${esc(n.name)}">${esc(pair ? "Comparison" : displayName(n))}</strong>`;
+}
+function draw(resetView = true) {
+  clearHover();
+  $("crumbs").innerHTML = breadcrumbs();
+  $("treeMode").setAttribute("aria-pressed", mode === "tree");
+  $("circleMode").setAttribute("aria-pressed", mode === "circle");
+  $("hint").innerHTML = sheet
+    ? pager()
+    : pair
+      ? "Follow A and B to the green fork"
+      : `<span class="hint-wide">Scroll to zoom · </span>Select a branch to explore`;
+  $("extinct").hidden = !root.dead && !pair;
+  if (resetView) reset(true);
+  chart();
+}
+function render() {
+  draw();
+  notes.innerHTML = pair
+    ? compareNotes()
+    : root === life && !chosen && !sheet
+      ? sampleNotes(features[feature])
+      : fieldNotes(chosen || root);
+  notes.scrollTop = 0;
+  if (root !== life || chosen || pair || sheet) {
+    const title = pair
+      ? "See the shared ancestor"
+      : chosen
+        ? "Read about " + chosen.name
+        : "Explore " + root.name;
+    notes.insertAdjacentHTML(
+      "afterbegin",
+      `<button class="open-notes" data-notes>${esc(title)} ${icon("next")}</button>`,
+    );
+  }
+  $("status").textContent = pair ? "Shared branch, " + lca(...pair).name : (chosen || root).name;
+  $("compareBtn").classList.toggle("engaged", !!pair);
+  window.scrollTo(0, 0);
+}
+function notice(message) {
+  $("notice").hidden = false;
+  $("notice").textContent = message;
+}
+function failed(err) {
+  console.warn(err);
+  notice("This record could not load. Check your connection and try again.");
+  setTimeout(() => ($("notice").hidden = true), 5000);
+}
+function stateHash() {
+  const path = pair
+    ? "compare/" + pair.map((n) => n.id).join("/")
+    : sheet && !chosen
+      ? `list/${root.id}/${sheet.offset}/${sheet.onlyDead ? 1 : 0}`
+      : chosen
+        ? chosen.extra
+          ? chosen.id
+          : root.id + "/" + chosen.id
+        : root.id;
+  return "#" + path + (mode === "circle" ? "?circle" : "");
+}
+function remember() {
+  const h = stateHash();
+  if (location.hash !== h) history.pushState(null, "", h);
+  screenHash = h;
+}
+function bucketSize() {
+  return plot.clientWidth < 520 ? 6 : 8;
+}
+function pager() {
+  const { total, offset, tips } = sheet;
+  return `<span class="pager"><button data-page="-1" aria-label="Previous page" ${!offset ? "disabled" : ""}>${icon("prev")}</button>${fmt(offset + 1)}–${fmt(offset + tips.length)} of ${fmt(total)}<button data-page="1" aria-label="Next page" ${offset + tips.length >= total ? "disabled" : ""}>${icon("next")}</button></span>`;
+}
+async function pageFor(scope, offset = 0, onlyDead = false, n = null) {
+  await hydrate(scope);
+  const total = onlyDead ? scope.dead : scope.total;
+  if (!total) throw Error("No records");
+  const size = bucketSize();
+  if (n?.extra) {
+    const i =
+      Math.abs(n.slot) -
+      1 -
+      scope[n.extinct ? "x" : "b"][0] +
+      (n.extinct && !onlyDead ? scope.total - scope.dead : 0);
+    offset = Math.max(0, Math.min(i - Math.floor(size / 2), total - size));
+  }
+  offset = clamp(offset, 0, total - 1);
+  const tips = await sliceOf(scope, offset, size, onlyDead);
+  return { offset, onlyDead, tips, total };
+}
+function near(n) {
+  let group = n.up;
+  while (group.up && group.up.size <= 10) group = group.up;
+  return group;
+}
+async function visit(request = {}, push = true) {
+  if (onTree && request.selection?.leaf) {
+    pick(request.selection);
+    return;
+  }
+  if (request.compare) onTree = false;
+  showTarget();
+  const token = ++epoch;
+  if (modal.open) modal.close();
+  closeSearch();
+  if (document.activeElement === mainInput) plot.focus({ preventScroll: true });
+  $("notice").hidden = true;
+  let waiting = setTimeout(() => {
+    if (token === epoch) notice("Opening the branch…");
+  }, 220);
+  try {
+    let {
+      selection = null,
+      scope = null,
+      compare = null,
+      offset = 0,
+      onlyDead = false,
+      list = false,
+    } = request;
+    if (compare) {
+      compare = await Promise.all(
+        compare.map((item) => (typeof item === "string" ? resolveId(item) : item)),
+      );
+      if (compare.some((n) => !n?.leaf) || compare[0] === compare[1])
+        throw Error("Select two different species");
+      scope = life;
+      selection = null;
+    } else {
+      if (typeof selection === "string") selection = await resolveId(selection);
+      if (typeof scope === "string") scope = await resolveId(scope);
+      if (!selection?.leaf && selection) {
+        scope = selection;
+        selection = null;
       }
-      return;
+      if (scope?.leaf || (selection && scope && !has(selection, scope))) scope = null;
+      if (!scope) scope = selection?.up ? (selection.extra ? selection.up : near(selection)) : life;
+      if (selection?.extra) {
+        await hydrate(scope);
+        while (scope.extra && scope.total < 3) {
+          scope = scope.up;
+          await hydrate(scope);
+        }
+        await hydrate(selection.up);
+        list = true;
+      }
+      if (scope.extra) list = true;
     }
-    hoverOn(n, x, y);
-    return;
-  }
-  pointers.set(e.pointerId, [x, y]);
-  if (pointers.size >= 2) {
-    const [a, b, d] = middle();
-    dx += a - drag[0];
-    dy += b - drag[1];
-    zoomAt((zoom * d) / Math.max(1, dist), a, b);
-    dist = d;
-    drag = [a, b];
-    suppress = true;
-  } else {
-    const vx = x - drag[0],
-      vy = y - drag[1];
-    if (!suppress && Math.hypot(vx, vy) < 5) return;
-    suppress = true;
-    plot.setPointerCapture(e.pointerId);
-    plot.classList.add("drag");
-    dx += vx;
-    dy += vy;
-    drag = [x, y];
-    camera();
-  }
-});
-function release(e) {
-  if (!pointers.delete(e.pointerId)) return;
-  if (pointers.size) drag = [...pointers.values()][0];
-  else {
-    plot.classList.remove("drag");
-    setTimeout(() => (suppress = false), 50);
+    const page = list ? await pageFor(scope, offset, onlyDead, selection) : null;
+    if (token !== epoch) return;
+    pair = compare;
+    chosen = selection;
+    root = scope;
+    sheet = page;
+    if (push) remember();
+    $("notice").hidden = true;
+    render();
+  } catch (err) {
+    if (token === epoch) failed(err);
+  } finally {
+    clearTimeout(waiting);
   }
 }
-window.addEventListener("pointerup", release);
-window.addEventListener("pointercancel", release);
-plot.addEventListener("pointerleave", hideTip);
-plot.addEventListener("click", (e) => {
-  if (suppress) return;
-  const t = e.target.closest("[data-id]");
-  if (t) navigate(names[t.dataset.id], { scope: root.size < 18 ? root : null });
-});
-plot.addEventListener(
-  "wheel",
-  (e) => {
-    if (e.ctrlKey && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50) return;
-    if (e.deltaY > 0 && zoom === 1 && !e.ctrlKey) return;
+function showTarget() {
+  const el = $("pickBanner");
+  el.hidden = !onTree;
+  if (!onTree) return;
+  const first = picking[1 - target];
+  el.innerHTML = `<strong style="color:${pairTones[target]}">${target ? "B" : "A"}</strong><span>${first ? "Compare " + esc(first.name) + " with…" : "Choose the first species"}</span><button data-change-pick>${icon("search")} Search</button><button data-cancel aria-label="Cancel selection">${icon("close")}</button>`;
+}
+function selectNode(n) {
+  if (!n) return;
+  if (onTree && n.leaf) {
+    if (n === picking[1 - target]) {
+      notice("Choose a different species.");
+      setTimeout(() => ($("notice").hidden = true), 1800);
+    } else pick(n);
+    return;
+  }
+  if (n === root && !pair && !chosen) {
+    if (n === life)
+      showDialog(
+        "Cellular life",
+        `<p>${esc(life.note)}</p>${life.kids.map((k) => listRow(k)).join("")}`,
+      );
+    else browse(n);
+    return;
+  }
+  if (sheet && n.leaf && sheet.tips.includes(n)) {
+    chosen = n;
+    remember();
+    render();
+  } else
+    visit({
+      selection: n,
+      scope: n.leaf && !pair && has(n, root) && root.size <= 14 && !sheet ? root : null,
+    });
+}
+function up() {
+  if (pair) {
+    visit({ scope: lca(...pair) });
+    return;
+  }
+  visit({ scope: chosen ? root : root.up || life });
+}
+function readHash() {
+  onTree = false;
+  const h = location.hash.slice(1).split("?"),
+    parts = h[0].split("/");
+  mode = h[1] === "circle" ? "circle" : "tree";
+  if (parts[0] === "compare" && parts.length === 3) return visit({ compare: parts.slice(1) }, false);
+  if (parts[0] === "list")
+    return visit(
+      {
+        list: true,
+        scope: parts[1],
+        offset: Math.max(0, parseInt(parts[2], 10) || 0),
+        onlyDead: parts[3] === "1",
+      },
+      false,
+    );
+  return visit({ selection: parts.at(-1), scope: parts.length > 1 ? parts[0] : null }, false);
+}
+
+const lookupMarkup =
+  searchBox("query", "Search species or groups") +
+  '<div id="options" class="results" role="listbox" aria-label="Results" hidden></div>';
+$("mainSearch").innerHTML = lookupMarkup;
+const mainInput = $("query"),
+  options = $("options");
+mainInput.setAttribute("role", "combobox");
+mainInput.setAttribute("aria-controls", "options");
+mainInput.setAttribute("aria-expanded", "false");
+mainInput.setAttribute("aria-autocomplete", "list");
+let searchEpoch = 0,
+  active = -1,
+  picking = [null, null],
+  target = 0,
+  onTree = false;
+function closeSearch() {
+  searchEpoch++;
+  options.hidden = true;
+  mainInput.value = "";
+  mainInput.setAttribute("aria-expanded", "false");
+  mainInput.removeAttribute("aria-activedescendant");
+  active = -1;
+}
+function resultRank(n, q) {
+  const s = flat(n.sci),
+    t = flat(n.name);
+  return s === q || t === q ? 0 : s.startsWith(q) || t.startsWith(q) ? 1 : t.includes(" " + q) ? 2 : 3;
+}
+function resultsBox(input, box, action, initial, filter = () => true, empty = false) {
+  let pending = 0,
+    timeout = 0;
+  function renderResults(list, tail = "") {
+    const html = Array.isArray(list) ? list.map((n) => listRow(n, action)).join("") : list;
+    box.innerHTML =
+      (html || tail
+        ? ""
+        : "<p>No match. Try the start of a scientific name or a different spelling.</p>") +
+      html +
+      tail;
+    box.scrollTop = 0;
+    active = -1;
+    if (input === mainInput) {
+      [...box.querySelectorAll(".result")].forEach((el, i) => {
+        el.id = "option" + i;
+        el.setAttribute("role", "option");
+        el.tabIndex = -1;
+      });
+      mainInput.removeAttribute("aria-activedescendant");
+    }
+  }
+  async function run() {
+    const id = ++pending,
+      t = input.value.trim(),
+      q = flat(t),
+      turn = searchEpoch;
+    clearTimeout(timeout);
+    if (input === mainInput) {
+      box.hidden = false;
+      mainInput.setAttribute("aria-expanded", "true");
+    }
+    if (!t) return initial(renderResults);
+    const local = searchResults(q, all).filter(filter).slice(0, 18);
+    const want = t.length >= 2 && !empty;
+    renderResults(local, want ? '<p class="minor">Searching the catalogue…</p>' : "");
+    if (want)
+      timeout = setTimeout(async () => {
+        try {
+          const extra = await extraResults(t, action === "fossil");
+          if (
+            pending !== id ||
+            !input.isConnected ||
+            turn !== searchEpoch ||
+            input.value.trim() !== t ||
+            active !== -1
+          )
+            return;
+          renderResults(
+            [...local, ...extra.filter(filter)]
+              .sort((a, b) => resultRank(a, q) - resultRank(b, q))
+              .slice(0, 32),
+          );
+        } catch {
+          if (pending === id && turn === searchEpoch)
+            renderResults(
+              local,
+              "<p>The extended catalogue could not load. Check your connection and try again.</p>",
+            );
+        }
+      }, 145);
+  }
+  input.addEventListener("input", run);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && input === mainInput) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSearch();
+      input.blur();
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return;
+    if (box.hidden) run();
+    const opts = [...box.querySelectorAll(".result")];
+    if (!opts.length) return;
     e.preventDefault();
-    const [x, y] = local(e);
-    const amount = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
-    zoomAt(zoom * Math.exp(-clamp(amount * (e.ctrlKey ? 0.009 : 0.002), -0.5, 0.5)), x, y);
-  },
-  { passive: false },
+    if (e.key === "Enter") {
+      opts[Math.max(0, active)]?.click();
+      return;
+    }
+    active = (active + (e.key === "ArrowDown" ? 1 : active === -1 ? 0 : -1) + opts.length) % opts.length;
+    opts.forEach((el, i) => {
+      el.classList.toggle("active", i === active);
+      el.setAttribute("aria-selected", i === active);
+    });
+    if (opts[active].id) input.setAttribute("aria-activedescendant", opts[active].id);
+    opts[active].scrollIntoView({ block: "nearest" });
+  });
+  return run;
+}
+const startSearch = resultsBox(mainInput, options, "open", (put) =>
+  put(
+    [
+      "homo-sapiens",
+      "tyrannosaurus-rex",
+      "birds",
+      "mammuthus-primigenius",
+      "flowers",
+      "trilobites",
+      "fungi",
+    ].map((k) => names[k]),
+  ),
 );
+mainInput.onfocus = startSearch;
+mainInput.onclick = () => {
+  if (options.hidden) startSearch();
+};
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest("#mainSearch") && !options.hidden) closeSearch();
+});
+$("mainSearch").addEventListener("focusout", () =>
+  setTimeout(() => {
+    if (!$("mainSearch").contains(document.activeElement) && !options.hidden) closeSearch();
+  }, 50),
+);
+function openCompare(a = null, b = null, index = a ? 1 : 0) {
+  closeSearch();
+  picking = [a, b];
+  target = index;
+  ++menuEpoch;
+  const slots = picking
+    .map(
+      (n, i) =>
+        `<button class="slot ${i === target ? "selected" : ""}" style="--tone:${pairTones[i]}" data-pin="${i}" aria-pressed="${i === target}"><b>${i ? "B" : "A"}</b>${n ? pic(n) : ""}<span>${n ? esc(n.name) : "Choose a species"}</span></button>`,
+    )
+    .join("");
+  const label = "Search for species " + (target ? "B" : "A");
+  showDialog(
+    "Compare two species",
+    `<div class="pins">${slots}</div><div class="lookup">${searchBox("pickQuery", label)}</div>
+ <button class="pickTree" data-ontree>${icon("branch")} Choose ${index ? "B" : "A"} on the tree ${icon("arrow")}</button><div class="results" id="pickList"></div>`,
+  );
+  const other = picking[1 - index];
+  const suggestions = other
+    ? [
+        "homo-sapiens",
+        "homo-neanderthalensis",
+        "pan-troglodytes",
+        "tyrannosaurus-rex",
+        "gallus-gallus",
+        "alcedo-atthis",
+        "crocodylus-niloticus",
+        "mammuthus-primigenius",
+        "amanita-muscaria",
+      ]
+        .map((id) => names[id])
+        .filter((n) => n !== other)
+    : null;
+  const eligible = (n) => n.leaf && n.sci !== other?.sci;
+  resultsBox(
+    $("pickQuery"),
+    $("pickList"),
+    "pick",
+    (put) => {
+      if (suggestions) put(suggestions);
+      else
+        put(
+          '<div class="kicker">Try a comparison</div>' +
+            examples.map((x) => exampleRow(...x)).join("") +
+            '<div class="kicker">Choose the first species</div>' +
+            features
+              .slice(0, 8)
+              .map((n) => listRow(n, "pick"))
+              .join(""),
+        );
+    },
+    eligible,
+  )();
+}
+function pick(n) {
+  if (!n.leaf || n === picking[1 - target]) return;
+  picking[target] = n;
+  if (picking.every(Boolean)) {
+    onTree = false;
+    visit({ compare: picking });
+  } else if (onTree) {
+    target = 1 - target;
+    closeSearch();
+    modal.close();
+    showTarget();
+  } else openCompare(...picking, 1 - target);
+}
+async function browse(scope = pair ? lca(...pair) : root, tab = "illustrated") {
+  closeSearch();
+  const id = ++menuEpoch;
+  if (scope.extra && !scope.leaf && scope.total === undefined) await hydrate(scope);
+  if (scope.leaf || !scope.total) scope = life;
+  if (!scope.leaves.length && tab === "illustrated") tab = "all";
+  if (!scope.dead && tab === "extinct") scope = life;
+  const only = tab === "extinct",
+    max = only ? scope.dead : scope.total;
+  const btn = (k, t) =>
+    `<button data-browse="${k}" data-scope="${scope.id}" aria-pressed="${tab === k}">${t}</button>`;
+  const intro = scope === life ? "All life" : scope.name;
+  showDialog(
+    "Browse species",
+    `<div class="indexScope"><b>${esc(intro)}</b>${scope !== life ? btn(tab, "All life").replace('data-scope="' + scope.id + '"', 'data-scope="life"') : ""}</div>
+ <div class="tabs">${scope.leaves.length ? btn("illustrated", "Illustrated") : ""}${btn("all", "All species")}${scope.dead ? btn("extinct", "Extinct †") : ""}</div>
+ <div class="lookup">${searchBox("browseQuery", tab === "illustrated" ? "Filter the illustrations" : only ? "Search all extinct species" : "Search the whole catalogue")}</div><div class="results" id="bookRows"></div>
+ <div class="bottomBar" id="bookFoot"></div>`,
+  );
+  const rows = $("bookRows"),
+    foot = $("bookFoot"),
+    input = $("browseQuery");
+  let offset = 0,
+    page = 0;
+  const chosenSet =
+    tab === "illustrated" ? scope.leaves : only ? scope.leaves.filter((k) => k.extinct) : [];
+  const order = chosenSet.slice().sort(byName);
+  const drawList = async (put) => {
+    ++page;
+    if (tab === "illustrated") {
+      put(order);
+      foot.textContent = fmt(order.length) + " illustrated species";
+      return;
+    }
+    if (only && order.length && offset === 0) {
+      put(
+        '<div class="kicker">Illustrated fossils and recent extinctions</div>' +
+          order.map((n) => listRow(n)).join(""),
+      );
+      foot.innerHTML = `<span>${fmt(max)} marked extinct</span><button id="browseAll" class="primary">Full list ${icon("next")}</button>`;
+      $("browseAll").onclick = () => {
+        offset = 1;
+        showPage(0);
+      };
+      return;
+    }
+    showPage(0);
+    async function showPage(i) {
+      const tick = ++page;
+      offset = i;
+      foot.innerHTML = "";
+      put("<p>Opening records…</p>");
+      try {
+        const list = await sliceOf(scope, i, 40, only);
+        if (id !== menuEpoch || tick !== page || input.value) return;
+        put(list);
+        foot.innerHTML = `<button id="prevBook" title="Previous page" aria-label="Previous page" ${i ? "" : "disabled"}>${icon("prev")}</button><button id="jumpBook" title="Jump to a record" aria-label="Records ${i + 1} to ${i + list.length} of ${max}. Jump to a record">${fmt(i + 1)}–${fmt(i + list.length)} of ${fmt(max)}</button><button id="nextBook" aria-label="Next page" title="Next page" ${i + list.length >= max ? "disabled" : ""}>${icon("next")}</button><button id="pageTree" class="primary">View on tree</button>`;
+        $("jumpBook").onclick = () => {
+          foot.innerHTML = `<form class="jumpform"><label>Go to record <input aria-label="Go to record" type="number" min="1" max="${max}" value="${i + 1}" required></label><button type="submit" class="primary">Go</button><button type="button" id="lucky">Random</button></form>`;
+          const pos = foot.querySelector("input");
+          pos.focus();
+          pos.select();
+          foot.querySelector("form").onsubmit = (e) => {
+            e.preventDefault();
+            showPage(Number(pos.value) - 1);
+          };
+          $("lucky").onclick = () => showPage(Math.floor(Math.random() * max));
+        };
+        $("nextBook").onclick = () => showPage(i + 40);
+        $("prevBook").onclick = () => showPage(Math.max(0, i - 40));
+        $("pageTree").onclick = () => visit({ scope, offset: i, onlyDead: only, list: true });
+      } catch {
+        put("<p>Could not open this page. Try another branch or open the illustrated list.</p>");
+      }
+    }
+  };
+  input.addEventListener("input", () => {
+    foot.textContent = input.value && tab !== "illustrated" ? "Matches across the whole tree" : "";
+  });
+  resultsBox(
+    input,
+    rows,
+    only ? "fossil" : "open",
+    drawList,
+    (n) => n.leaf && (tab !== "illustrated" || scope.leaves.includes(n)) && (!only || n.extinct),
+    tab === "illustrated",
+  )();
+}
+function guide() {
+  showDialog(
+    "Reading the tree",
+    `<h3>Follow a fork</h3><p>Read from left to right, or from the centre outwards in Circle view. Each fork stands for shared ancestry. The tips show a selection of species and groups. The numbers count catalogue records in each branch.</p>
+ <h3>Move through the branches</h3><p>Select a group name or its portrait to open the branch. The path above the tree leads back. Scroll over the diagram or pinch to magnify it. Drag to move and select the percentage to fit it again.</p>
+ <h3>Find a species</h3><p>Search by common or scientific name. For the full catalogue, start with the first letters of the name. Under Browse, switch from the illustrated selection to all species. Select Extinct to find records marked †. Many species have no verified status.</p>
+ <h3>Trace two lineages</h3><p>Choose Compare species or try the pair below. Follow A and B back to their green fork. The branches show relationships. Their length carries no information about time.</p>${exampleRow(...examples[0])}
+ <h3>Keyboard</h3><p>Press / to search and Enter to open a result. Use + and − to zoom, the arrow keys to move, Home to fit, and Escape to go up a branch.</p>
+ <button class="link" data-methods>Model, scope and sources</button>`,
+  );
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  try {
+    if (d.slot) {
+      const token = ++menuEpoch;
+      b.setAttribute("aria-busy", "true");
+      const n = await entryAt(+d.slot);
+      if (token !== menuEpoch) return;
+      if (d.act === "pick") pick(n);
+      else visit({ selection: n });
+    } else if (d.open || d.fossil) visit({ selection: names[d.open || d.fossil] });
+    else if (d.image) openImage(names[d.image]);
+    else if (d.field) fieldPhotos(names[d.field]);
+    else if (d.pb) paleoRecord(names[d.pb]);
+    else if (d.notes !== undefined)
+      notes.scrollIntoView({ block: "start", behavior: noMotion.matches ? "instant" : "smooth" });
+    else if (d.line) fullLine(d.line);
+    else if (d.step) {
+      feature = (feature + Number(d.step) + features.length) % features.length;
+      notes.innerHTML = sampleNotes(features[feature]);
+      notes.querySelector('[data-step="' + d.step + '"]').focus({ preventScroll: true });
+    } else if (d.share !== undefined) share(b);
+    else if (d.dismiss !== undefined) modal.close();
+    else if (d.ontree !== undefined) {
+      modal.close();
+      onTree = true;
+      if (pair) visit({ scope: lca(...pair) });
+      else showTarget();
+    } else if (d.changePick !== undefined) openCompare(...picking, target);
+    else if (d.cancel !== undefined) {
+      onTree = false;
+      showTarget();
+    } else if (d.comp) openCompare(names[d.comp]);
+    else if (d.change !== undefined) openCompare(...pair, Number(d.change));
+    else if (d.pin !== undefined) openCompare(...picking, Number(d.pin));
+    else if (d.pick) pick(names[d.pick]);
+    else if (d.pair) visit({ compare: d.pair.split("/") });
+    else if (d.end !== undefined) visit({ scope: life });
+    else if (d.routes !== undefined) routes();
+    else if (d.index) browse(names[d.index], "all");
+    else if (d.browse) browse(names[d.scope], d.browse);
+    else if (d.page)
+      visit({
+        scope: root,
+        list: true,
+        offset: Math.max(0, sheet.offset + +d.page * bucketSize()),
+        onlyDead: sheet.onlyDead,
+      });
+    else if (d.methods !== undefined) {
+      modal.close();
+      $("methods").open = true;
+      $("methods").scrollIntoView();
+      $("methods").querySelector("summary").focus({ preventScroll: true });
+    }
+  } catch (err) {
+    if (modal.open) modal.close();
+    failed(err);
+  }
+});
+modal.addEventListener("click", (e) => {
+  if (e.target !== modal) return;
+  const box = modal.getBoundingClientRect();
+  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
+    modal.close();
+});
+modal.addEventListener("close", () => {
+  ++menuEpoch;
+  if (previousSpot?.isConnected && document.activeElement === document.body)
+    previousSpot.focus({ preventScroll: true });
+});
+$("brand").onclick = () => visit();
+$("browse").onclick = () => browse();
+$("extinct").onclick = () => browse(pair ? life : root, "extinct");
+$("guide").onclick = guide;
+$("compareBtn").onclick = () =>
+  onTree ? openCompare(...picking, target) : pair ? openCompare(...pair, 0) : openCompare(chosen);
+for (const key of ["tree", "circle"])
+  $(key + "Mode").onclick = () => {
+    if (mode !== key) {
+      mode = key;
+      remember();
+      draw();
+    }
+  };
 document.addEventListener("keydown", (e) => {
-  if (modal.open || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === "INPUT") return;
-  if (e.key === "/") {
-    e.preventDefault();
-    mainInput.focus();
+  if (
+    modal.open ||
+    e.metaKey ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.target.matches("input,select,textarea") ||
+    e.target.closest("footer")
+  )
     return;
-  }
-  if (e.key === "Escape") {
-    up();
-    return;
-  }
-  if (!plot.contains(e.target)) return;
-  if (["+", "="].includes(e.key)) zoomAt(zoom * 1.5);
-  else if (e.key === "-") zoomAt(zoom / 1.5);
-  else if (e.key === "Home") reset();
-  else if (e.key.startsWith("Arrow")) {
-    dx += e.key === "ArrowLeft" ? 55 : e.key === "ArrowRight" ? -55 : 0;
-    dy += e.key === "ArrowUp" ? 55 : e.key === "ArrowDown" ? -55 : 0;
-    camera();
-  } else return;
+  const key = e.key;
+  if (key === "/") mainInput.focus();
+  else if (key === "Escape") {
+    if (onTree) {
+      onTree = false;
+      showTarget();
+    } else if (goal.z > 1) reset();
+    else up();
+  } else if (key === "Home" || key === "0") reset();
+  else if (["+", "="].includes(key)) zoomAt(goal.z * 1.4);
+  else if (key === "-") zoomAt(goal.z / 1.4);
+  else if (key.startsWith("Arrow") && goal.z > 1)
+    setView(
+      goal.z,
+      goal.x + ({ ArrowLeft: 55, ArrowRight: -55 }[key] || 0),
+      goal.y + ({ ArrowUp: 55, ArrowDown: -55 }[key] || 0),
+    );
+  else return;
   e.preventDefault();
 });
-window.addEventListener("popstate", () => {
-  if (modal.open) modal.close();
-  readHash();
-});
-readHash();
+initControls();
+let lastSize = "";
 new ResizeObserver(() => {
-  if (plot.clientWidth !== layout.w || plot.clientHeight !== layout.h) {
-    hideTip();
-    geometry();
+  const key = plot.clientWidth + "," + plot.clientHeight;
+  if (lastSize && key !== lastSize) {
+    draw();
   }
+  lastSize = key;
 }).observe(plot);
-document.fonts.ready.then(camera);
+document.fonts.ready.then(() => {
+  if (scene.children.length) chart();
+});
+window.addEventListener("hashchange", readHash);
+readHash();

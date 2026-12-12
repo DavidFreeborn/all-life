@@ -16,11 +16,33 @@ const address = process.argv[2] || pathToFileURL(path.resolve(__dirname, "../ind
     await page.goto(address);
     const audit = await page.evaluate(() => {
       const invalid = [];
-      let levels = 0;
+      // This is an independent expectation for rank order, including
+      // intermediate ranks. Consecutive ranks may be missing on a path.
+      const ranks = (
+        "Species Genus Tribe Subfamily Family Superfamily Parvorder Infraorder Suborder " +
+        "Order Superorder Infraclass Subclass Class Subphylum Phylum Subkingdom Kingdom Domain Root"
+      ).split(" ");
+      const seen = new Set();
+      let levels = 0,
+        unranked = 0;
       for (const n of taxa) {
         const rank = rankOf(n);
-        if (rank === "Group" || (rank === "Species") !== !!n.leaf) invalid.push(n.id);
+        if (rank === "Unranked") unranked++;
+        if ((rank === "Species") !== !!n.leaf) invalid.push(n.id);
         if (!n.leaf) continue;
+        if (n.source?.period && (!n.extinct || line(n) === n.source.period)) invalid.push(n.id);
+        // Include the one-child nodes recovered by Main ranks. A genus
+        // must agree with every species, even if its first photo agrees.
+        let previous = 0;
+        for (let g = n.originalParent || n.up; g; g = g.originalParent || g.up) {
+          seen.add(g);
+          const r = rankOf(g);
+          if (r === "Clade" || r === "Unranked") continue;
+          const current = ranks.indexOf(r);
+          if (current <= previous || (r === "Genus" && !n.sci.startsWith(g.sci + " ")))
+            invalid.push(n.id + " / " + g.id + " (" + r + ")");
+          previous = current;
+        }
         let total = 0;
         for (let child = n; child.up; child = child.up) {
           const g = child.up,
@@ -38,10 +60,33 @@ const address = process.argv[2] || pathToFileURL(path.resolve(__dirname, "../ind
         }
         if (total !== tips.length - 1) invalid.push(n.id);
       }
-      return { species: tips.length, levels, nodes: taxa.length, invalid };
+      return { species: tips.length, levels, nodes: taxa.length, sourceGroups: seen.size, unranked, invalid };
     });
     assert.deepEqual(audit.invalid, []);
     console.log(audit);
+
+    // Dictyoptera also occurs as the name of a beetle genus. A shared
+    // spelling must not transfer rank or italics to a different branch.
+    for (const [id, genus, rank] of [
+      ["mantis-religiosa", "Mantis", "Unranked"],
+      ["dictyoptera-simplicipes", "Dictyoptera", "Genus"],
+    ]) {
+      await page.evaluate((id) => showNotes(names[id]), id);
+      await page.locator(".kin-open").click();
+      const mainGenus = page.locator(".line-rung").filter({ hasText: /^Genus/ });
+      assert.equal(await mainGenus.locator(".line-name i").textContent(), genus);
+      await page.locator("[data-view=tree]").click();
+      const branch = page.locator(".line-rung").filter({ hasText: /Dictyoptera$/ });
+      assert.equal(await branch.locator(".line-rank").textContent(), rank);
+      assert.equal(await branch.locator("i").count(), rank === "Genus" ? 1 : 0);
+      await page.locator("#modal .close").click();
+    }
+
+    await page.evaluate(() => showNotes(names["viscum-album"]));
+    await page.locator(".kin-open").click();
+    const family = page.locator(".line-rung").filter({ hasText: /^Family/ });
+    assert.equal(await family.locator(".line-name b").textContent(), "Santalaceae");
+    await page.locator("#modal .close").click();
 
     for (const [width, height, id] of [
       [1440, 900, "homo-sapiens"],

@@ -11,7 +11,12 @@
     if (n.leaf) return "Species";
     if (!n.added) return core.get(n.id) || "Clade";
     if (rankData.special[n.id]) return rankData.special[n.id];
-    if (n.rep?.sci.startsWith(n.sci + " ")) return "Genus";
+    // A one-child group omitted from the map has no representative.
+    // Follow it to the next visible node before checking the binomial.
+    // The index flags every genus whose descendants disagree.
+    let visible = n;
+    while (!visible.rep && visible.kids.length === 1) visible = visible.kids[0];
+    if (visible.rep?.sci.startsWith(n.sci + " ")) return "Genus";
     return extra.get(n.sci) || "Group";
   };
 
@@ -21,7 +26,7 @@
     const byRank = new Map();
     const genus = n.leaf && n.sci.split(" ")[0];
     for (let g = n; g; g = g.originalParent || g.up) {
-      const r = g.sci === genus ? "Genus" : rankOf(g);
+      const r = rankOf(g);
       if (!byRank.has(r)) byRank.set(r, { rank: r, sci: g.sci, node: names[g.id] });
     }
     if (genus && byRank.get("Genus")?.sci !== genus) byRank.set("Genus", { rank: "Genus", sci: genus });
@@ -220,6 +225,9 @@
   function openRoute(n, groups, mode, initial = -1) {
     const ranks = mainRanks(n),
       chain = lineage(n).reverse();
+    const caveat = chain.some((g) => rankOf(g) === "Unranked")
+      ? " We omit a rank where it conflicts with the species names or other ranks on the branch."
+      : "";
     const views = [
       ...(ranks.length ? [["ranks", "Main ranks"]] : []),
       ["tree", "All branches"],
@@ -237,17 +245,20 @@
     const root = $("route-detail");
     const buttons = modal.querySelectorAll("[data-view]");
     function draw(view) {
-      for (const button of buttons)
-        button.setAttribute("aria-pressed", String(button.dataset.view === view));
+      for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.view === view));
       root.classList.toggle("show-kin", view === "kin");
       if (view === "kin") kinList(root, n, groups, initial);
       else if (view === "tree")
         root.innerHTML =
-          "<p>Each step leads to a larger group. A clade contains a common ancestor and all its descendants.</p>" +
+          "<p>Each step leads to a larger group. A clade contains a common ancestor and all its descendants." +
+          caveat +
+          "</p>" +
           lineageHTML(chain, n.colour, n);
       else
         root.innerHTML =
-          "<p>The main ranks run from the most specific to the broadest. Some groups have no assigned rank.</p>" +
+          "<p>The main ranks run from the most specific to the broadest." +
+          caveat +
+          "</p>" +
           path(ranks, n.colour, n);
       root.scrollTop = 0;
     }
@@ -267,7 +278,9 @@
         '<div class="kin-head"><h3>Relatives</h3><button class="kin-open">Full lineage ' +
         icon("next") +
         "</button></div>" +
-        '<div class="kin-intro">Each branch counts only the relatives that join there.</div>' +
+        '<div class="kin-intro">Each relative is counted once, at the closest fork it shares with ' +
+        scientific(n, false) +
+        ".</div>" +
         previewLevels(groups)
           .map((i) => kinExample(n, groups[i], i))
           .join("") +

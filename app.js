@@ -9,13 +9,23 @@ const closeBtn = (act) =>
   '<button class="close" data-do="' + act + '" aria-label="Close">' + icon("close") + "</button>";
 const here = () => location.href.split("#")[0];
 const hashFor = (id) => "#" + id + (circle ? "?circle" : "?tree");
-const route = () => selection?.id || scope?.id || "life";
+const entryRoute = (n) => (n.leaf ? n.id : "notes/" + n.id);
+const route = () =>
+  selection
+    ? entryRoute(selection)
+    : highlight
+      ? "compare/" + highlight.map((n) => n.id).join("/")
+      : scope?.id || "life";
 let states = [],
   barKey = "",
   savedTag = "",
   activeDialog = "",
   dialogReturn,
   compareA;
+let usingKeyboard = false,
+  notesOrigin;
+document.addEventListener("keydown", () => (usingKeyboard = true), true);
+document.addEventListener("pointerdown", () => (usingKeyboard = false), true);
 function clearHighlight() {
   highlight = null;
   barKey = "";
@@ -35,7 +45,11 @@ function showBoth(a, b) {
   }
   highlight = [a, b];
   barKey = "";
-  navigationGroup = shared(a, b);
+  navigationTarget = shared(a, b);
+  framePair(a, b);
+  writeHash("compare/" + a.id + "/" + b.id);
+}
+function framePair(a, b, now = false) {
   // Solve for a scale at which both tips lie within the same screen.
   let low = 0,
     high = limit;
@@ -45,13 +59,20 @@ function showBoth(a, b) {
     if (Math.abs(pos(a.mid) - pos(b.mid)) < h * 0.49) low = z;
     else high = z;
   }
+  measure(low);
   const i = coord((pos(a.mid) + pos(b.mid)) / 2);
   geometry();
-  restore({ z: Math.max(0.001, low), i, a: circle ? 0 : 0.5 }, reduced.matches ? 0 : 680);
-  writeHash("compare/" + a.id + "/" + b.id);
+  restore({ z: Math.max(0.001, low), i, a: 0.5 }, now ? 0 : 680);
 }
 function saveState() {
-  const next = { ...cam, circle, node: selection?.id, group: navigationGroup?.id };
+  const next = {
+    ...cam,
+    circle,
+    node: selection?.id,
+    target: navigationTarget?.id,
+    scope: scope?.id,
+    pair: highlight?.map((n) => n.id),
+  };
   const tag = JSON.stringify(next);
   if (tag !== savedTag) {
     states.push(next);
@@ -72,7 +93,8 @@ function updateBar() {
   if (highlight) {
     const [a, b] = highlight;
     $("trail").innerHTML =
-      btn("duo/" + a.id + "/" + b.id, scientific(shared(a, b)) + " · Comparison") + btn("clear", "Clear");
+      btn("duo/" + a.id + "/" + b.id, scientific(shared(a, b)) + '<span class="more"> · Comparison</span>') +
+      btn("clear", "Clear");
     return;
   }
   const g = scope;
@@ -100,8 +122,14 @@ function closeModal() {
   modal.replaceChildren();
 }
 function clearNotes() {
+  const returnFocus = usingKeyboard && notes.contains(document.activeElement);
   notes.hidden = true;
   notes.replaceChildren();
+  if (returnFocus) {
+    const origin = notesOrigin?.isConnected && !notesOrigin.closest("[inert]") ? notesOrigin : plot;
+    origin.focus({ preventScroll: true });
+  }
+  notesOrigin = null;
 }
 function hideNotes() {
   clearNotes();
@@ -133,7 +161,7 @@ function back() {
   clearHighlight();
   const state = states.pop();
   savedTag = "";
-  navigationGroup = names[state?.group] || null;
+  navigationTarget = names[state?.target] || null;
   if (!state) {
     whole(false);
     return;
@@ -141,25 +169,23 @@ function back() {
   closeModal();
   selection = null;
   clearNotes();
-  if (state.circle !== circle) {
+  const switched = state.circle !== circle;
+  if (switched) {
     circle = state.circle;
     cam = homeCamera();
-    setup();
+    setup(false);
   }
-  restore({ z: state.z, i: state.i, a: state.a }, 350);
+  if (state.pair) highlight = state.pair.map((id) => names[id]);
+  restore({ z: state.z, i: state.i, a: state.a }, switched ? 0 : 350);
   if (state.node) {
     showNotes(names[state.node]);
-    writeHash(state.node);
-  } else
-    writeHash(
-      state.z === 0
-        ? "life"
-        : state.group || tips[Math.min(tips.length - 1, Math.floor(state.i))]?.up?.id || "life",
-    );
+    writeHash();
+  } else if (highlight) writeHash();
+  else writeHash(state.z === 0 ? "life" : state.scope);
   updateBar();
   if (state.library) {
     const v = state.library;
-    showLibrary(names[v.group], v.mode, v.query, false, v);
+    showLibrary(names[v.group], v.mode, v.query, v);
   }
 }
 function whole(save = true) {
@@ -169,7 +195,7 @@ function whole(save = true) {
   stopPick();
   clearNotes();
   selection = null;
-  navigationGroup = null;
+  navigationTarget = null;
   restore(homeCamera(), 470);
   writeHash("life");
 }
@@ -191,7 +217,6 @@ function select(n, fromSearch = false) {
     choose(n);
     return;
   }
-  if (fromSearch) clearHighlight();
   if (selection === n && !fromSearch) {
     if (n.leaf) enlarge(n);
     else travel(n);
@@ -199,6 +224,7 @@ function select(n, fromSearch = false) {
   }
   const library = modal.open && modal.libraryState?.();
   saveState();
+  if (fromSearch) clearHighlight();
   if (library) states.at(-1).library = library;
   closeModal();
   if (fromSearch) {
@@ -211,49 +237,74 @@ function select(n, fromSearch = false) {
     }
   }
   showNotes(n);
-  writeHash(n.id, true);
+  writeHash(entryRoute(n), true);
+}
+// Each projection allocates a different fraction of the overview to a
+// branch. Match the fraction of its zoom range, from overview to individual
+// portraits. The fractional tip index is a position, not a species choice.
+function localZoomLimit(i) {
+  const band = bands.find((b) => i < b.hi) || bands.at(-1);
+  return Math.max(0.001, Math.log2(tipSpacing / band.base));
 }
 function layout(round) {
   if (circle === round) return;
-  if (highlight) clearHighlight();
   saveState();
-  const prev =
-    cam.z > 0
-      ? selection ||
-        navigationGroup ||
-        tips[clamp(Math.floor(circle ? cam.i : coord(h / 2 - oy)), 0, tips.length - 1)]
-      : null;
+  const { i, z } = cam;
+  const fraction = Math.min(1, z / localZoomLimit(i));
+  const target = z && !highlight ? navigationTarget : null;
+  if (highlight) {
+    clearHighlight();
+    navigationTarget = null;
+  }
   halt();
   circle = round;
   cam = homeCamera();
-  setup();
-  if (prev) go(prev, true);
+  if (!circle && selection) notes.classList.add("west");
+  setup(false);
+  if (target) go(target, true);
+  else {
+    if (z > 0) cam = { z: fraction * localZoomLimit(i), i, a: circle ? homeAngle(i) : 0.5 };
+    render(true);
+  }
+  if (selection) positionNotes(selection);
   writeHash();
 }
 function readHash() {
   let [id, opt] = location.hash.slice(1).split("?");
-  if (!id.startsWith("compare/") && id.includes("/") && names[id.split("/")[1]] && !id.startsWith("list/"))
+  if (!/^(compare|list|notes)\//.test(id) && id.includes("/") && names[id.split("/")[1]])
     id = id.split("/")[1];
-  if (opt) circle = opt === "circle";
+  const options = new URLSearchParams(opt);
+  if (options.has("circle") || options.has("tree")) circle = options.has("circle");
   cam = homeCamera();
   clearNotes();
   selection = null;
-  navigationGroup = null;
+  navigationTarget = null;
   closeModal();
   clearHighlight();
   stopPick();
   halt();
   setup();
   if (id?.startsWith("list/")) {
-    const [, branch, , dead] = id.split("/");
-    showLibrary(names[branch] || life, "browse", "", dead === "1");
+    const [, branch, offset, filter] = id.split("/");
+    const g = names[branch];
+    if (!g?.kids || g.leaf) return explainMissing();
+    const query = options.get("q") || "";
+    const status =
+      filter === "1" || filter === "extinct" ? "extinct" : filter === "living" ? "living" : "all";
+    const page = Math.floor(Math.max(0, Number(offset) || 0) / (flat(query) ? 12 : 24));
+    showLibrary(g, "browse", query, { page, status });
+  } else if (id.startsWith("notes/")) {
+    const n = names[id.slice(6)];
+    if (!n?.kids) return explainMissing();
+    if (n !== life) go(n, true);
+    showNotes(n);
   } else if (id?.startsWith("compare/")) {
     const [, a, b] = id.split("/");
     if (names[a]?.leaf && names[b]?.leaf && a !== b) compare(names[a], names[b], true);
     else explainMissing();
   } else if (id && id !== "life") {
     const n = names[id];
-    if (n) travel(n, true);
+    if (n?.kids) travel(n, true);
     else explainMissing();
   }
 }
@@ -316,12 +367,22 @@ function moreSources(n) {
     ? '<div class="records"><small>Further reading</small>' + sources.join(" ") + "</div>"
     : "";
 }
-function showNotes(n) {
-  selection = n;
+function positionNotes(n) {
+  // In the straight view every portrait and caption is on the right,
+  // including when the visitor opens notes from a fork on the left.
   const el = active.get(n)?.el || forks.get(n),
     box = el?.getBoundingClientRect();
-  if (notes.hidden)
-    notes.classList.toggle("west", box ? box.x > w * 0.51 : !circle || Math.cos(homeAngle(n.mid)) > 0);
+  notes.classList.toggle(
+    "west",
+    !circle || (box ? box.x + box.width / 2 > w / 2 : Math.cos(homeAngle(n.mid)) > 0),
+  );
+}
+function showNotes(n) {
+  selection = n;
+  if (notes.hidden) {
+    positionNotes(n);
+    notesOrigin = document.activeElement === document.body ? plot : document.activeElement;
+  }
   const action = n.leaf
     ? btn("pair/" + n.id, icon("compare") + "Compare species", "primary")
     : btn("travel/" + n.id, icon("plus") + "<span>Explore " + scientific(n, false) + "</span>", "primary");
@@ -335,13 +396,13 @@ function showNotes(n) {
     metadata +
     "</strong>" +
     '<button class="copy" data-do="share/' +
-    n.id +
+    entryRoute(n) +
     '" title="Copy link" aria-label="Copy link">' +
     icon("share") +
     "</button>" +
     closeBtn("hide") +
     "</div>" +
-    '<div class="identity"><div class="naming"><h2>' +
+    '<div class="identity"><div class="naming"><h2 id="noteName">' +
     scientific(n, false) +
     "</h2>" +
     commonName(n) +
@@ -356,17 +417,16 @@ function showNotes(n) {
     (n.note ? '<p class="description">' + esc(n.note) + "</p>" : "") +
     age(n);
   const hero = notes.querySelector("button.hero");
-  hero.setAttribute(
-    "aria-label",
-    n.leaf ? "Enlarge image and see credit" : "Identify the species pictured",
-  );
+  hero.setAttribute("aria-label", n.leaf ? "Enlarge image and see credit" : "Identify the species pictured");
   picture(hero.querySelector(".frame"), n, true);
   if (window.ancestry) notes.append(window.ancestry(n));
   notes.insertAdjacentHTML("beforeend", moreSources(n));
   loadPics(notes);
   notes.hidden = false;
   notes.scrollTop = 0;
+  measureNotes();
   render();
+  if (usingKeyboard && !modal.open) notes.focus({ preventScroll: true });
 }
 function dialog(title, html, cls = "", parent = null) {
   modal.onkeydown = null;
@@ -391,7 +451,7 @@ function dialog(title, html, cls = "", parent = null) {
 function dismiss() {
   const was = activeDialog;
   closeModal();
-  if (was === "compare" && !highlight) writeHash();
+  if (was === "compare" || (was === "library" && location.hash.startsWith("#list/"))) writeHash();
   if (picking) stopPick();
 }
 modal.addEventListener("cancel", (e) => {
@@ -416,11 +476,56 @@ function pathHTML(arr, tone) {
   );
 }
 function sourceCredit(p) {
-  const creator = p.credit
-    .replace(/^\(c\) /i, "© ")
-    .replace(/, some rights reserved \(CC [^)]+\)$/i, "")
-    .replace(/^no rights reserved, uploaded by /i, "")
-    .replace(/ \(CC BY(?:-SA)? 4.0\)$/, "");
+  // Keep names, sources and contributor notes intact. Older iNaturalist
+  // captions repeat the licence and often credit the same person twice.
+  let creator = p.credit
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/^\(c\) /i, "© ");
+  if (p.license === "CC0 1.0") {
+    const prefixes = [
+      "no rights reserved, uploaded by ",
+      "aucun droit réservé, publiées par ",
+      "hakları saklı değildir, yükleyen: ",
+      "никакие права не защищены, загрузил ",
+      "no hay derechos reservados, subido por ",
+    ];
+    const prefix = prefixes.find((text) => creator.startsWith(text));
+    if (prefix) creator = creator.slice(prefix.length);
+    if (creator === "no rights reserved") creator = "Original photo";
+  } else if (/^CC BY/.test(p.license)) {
+    creator = creator
+      .replace(/ \(CC BY(?:-SA)? 4\.0\)$/, "")
+      .replace(/^由 (.+) 所上傳的 \(c\) \1，保留部份權利CC BY(?:-SA)?$/, "© $1");
+    // A comma can also introduce a second author or an institution.
+    // Remove only the translated notices present in the source archive.
+    const notices = [
+      "some rights reserved",
+      "certains droits réservés",
+      "bazı hakları saklıdır",
+      "sommige rechten voorbehouden",
+      "einige Rechte vorbehalten",
+      "alguns direitos reservados",
+      "algunos derechos reservados",
+      "alcuni diritti riservati",
+      "μερικά δικαιώματα διατηρούνται",
+      "néhány jog fenntartva",
+      "保留部分权利",
+    ];
+    const legacy = creator.match(/^© (.+?)[,，] ?([^,，()（）]+)[（(]CC BY(?:-SA)?[）)](.*)$/);
+    if (legacy && notices.includes(legacy[2].trim())) {
+      const [, author, , suffix] = legacy;
+      const uploader = suffix
+        .replace(
+          /^, (?:uploaded by|publiées par|yükleyen:|geüpload door|subido por|caricata da|feltöltötte:) /,
+          "",
+        )
+        .replace(/^, 由 (.+) 上传$/, "$1");
+      creator = "© " + author.trim() + (uploader === author ? "" : suffix);
+    }
+    if (p.license === "CC BY-SA 3.0") creator = creator.replace(/ \/ CC-BY-SA-3\.0$/, "");
+    if (p.license === "CC BY-SA 4.0") creator = creator.replace(/ , License CC BY-SA$/, "");
+  }
   const credit = (url, text, hint) =>
     '<a href="' +
     esc(url) +
@@ -466,10 +571,7 @@ async function enlarge(n, from = null) {
     const p = await readPortrait(n);
     credit.innerHTML = sourceCredit(p);
   } catch {
-    credit.innerHTML = link(
-      "https://www.inaturalist.org/photos/" + n.im,
-      "Image and credit on iNaturalist",
-    );
+    credit.innerHTML = link("https://www.inaturalist.org/photos/" + n.im, "Image and credit on iNaturalist");
   }
 }
 function guide(methods = false) {
@@ -517,7 +619,7 @@ function exampleHTML() {
     )
     .join("");
 }
-function showLibrary(g = life, mode = "browse", start = "", onlyExtinct = false, restoreView = null) {
+function showLibrary(g = life, mode = "browse", start = "", restoreView = null) {
   const searching = mode === "search",
     choosePair = mode === "pair";
   const heading = choosePair
@@ -590,7 +692,7 @@ function showLibrary(g = life, mode = "browse", start = "", onlyExtinct = false,
     pageNum = $("pageNum");
   input.value = start;
   range.value = restoreView?.range || (g.leaf ? g.up.id : g.id);
-  filter.value = restoreView?.status || (onlyExtinct ? "extinct" : "all");
+  filter.value = restoreView?.status || "all";
   const prev = modal.querySelector("[data-do=prior]"),
     next = modal.querySelector("[data-do=after]");
   prev.setAttribute("aria-label", "Previous page");
@@ -603,6 +705,13 @@ function showLibrary(g = life, mode = "browse", start = "", onlyExtinct = false,
       size = asList ? 12 : 24;
     const max = Math.max(1, Math.ceil(results.length / size));
     page = clamp(i, 0, max - 1);
+    if (mode === "browse") {
+      // Older gallery links use a zero-based record offset and 1 for extinct.
+      const status = { all: "0", extinct: "1", living: "living" }[filter.value];
+      const hash = hashFor(["list", range.value, page * size, status].join("/"));
+      const target = hash + (term ? "&q=" + encodeURIComponent(input.value) : "");
+      if (location.hash !== target) history.replaceState({}, "", target);
+    }
     const list = results.slice(page * size, (page + 1) * size),
       action = choosePair ? "choose" : "find";
     items.innerHTML =
@@ -794,7 +903,7 @@ function compare(a, b, direct = false) {
       tip(b, colB, "B") +
       '</div><div class="split"><span></span><span></span></div>' +
       '<div class="meet"><small>Closest shared group' +
-      (["Clade", "Group"].includes(rankText(fork)) ? "" : " · " + esc(rankText(fork))) +
+      (["Clade", "Group", "Unranked"].includes(rankText(fork)) ? "" : " · " + esc(rankText(fork))) +
       "</small><h2>" +
       scientific(fork) +
       "</h2>" +
@@ -961,6 +1070,15 @@ document.addEventListener("keydown", (e) => {
 });
 window.addEventListener("hashchange", readHash);
 new ResizeObserver(() => {
-  if (plot.clientWidth !== w || plot.clientHeight !== h) setup();
+  if (plot.clientWidth === w && plot.clientHeight === h) return;
+  // A rotation changes both the available space and the branch widths.
+  // Refit an explicit destination, leaving manual zoom and pan under the
+  // visitor's control.
+  if (!navigationTarget) setup();
+  else {
+    setup(false);
+    if (highlight) framePair(...highlight, true);
+    else go(navigationTarget, true);
+  }
 }).observe(plot);
 readHash();

@@ -34,6 +34,7 @@ body {
 }
 main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -82,6 +83,7 @@ button:disabled {
 button:enabled:hover {
   background: var(--pale);
 }
+button[aria-pressed="true"]:hover,
 button[aria-pressed="true"],
 button.primary {
   background: var(--green);
@@ -426,6 +428,11 @@ small,
 .fork {
   height: 23px;
   white-space: nowrap;
+}
+.fork.meeting {
+  display: block;
+  color: var(--green);
+  font-weight: 650;
 }
 #forks .fork:hover {
   text-decoration: underline;
@@ -948,6 +955,9 @@ article h3:first-child {
   }
   .fork {
     font-size: 14px;
+  }
+  .fork.meeting {
+    height: 18px;
   }
   .tiles {
     grid-template-columns: 1fr 1fr;

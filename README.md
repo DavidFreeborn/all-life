@@ -10,13 +10,13 @@ Follow the ancestry of living and extinct organisms and see where two lineages m
 
 Scroll over a branch or pinch to zoom. Select a mosaic marked **+** to follow that group. Select a name to read the notes without moving the tree. A single portrait opens the notes for one species. Select the photograph in the notes to see the full frame, creator and licence.
 
-Drag along the rim of the circle or up and down the straight tree. **Back** retraces your steps and **All life** restores the overview. The straight tree opens first on narrow screens. Change layouts at the bottom of the page.
+Drag along the rim of the circle or up and down the straight tree. **Back** retraces your steps and **All life** restores the overview. The straight tree opens first on narrow screens. Use **Tree** and **Circle** to switch layouts. After a wheel zoom or pinch, the other layout keeps the same point on the branch at a comparable level of detail.
 
-**Browse** lets you filter the photographic index by branch and by living or extinct species. The Living filter includes all species without a recorded extinction here. Some records are incomplete, so this filter alone cannot establish whether a species survives.
+**Browse** lets you filter the photographic index by branch and by living or extinct species. The Living filter includes all species without a recorded extinction here. Some records are incomplete, so this filter alone cannot establish whether a species survives. Copy the address to share a filtered page, such as [extinct species](https://davidfreeborn.github.io/all-life/#list/life/0/1). The link button in a group’s notes shares the notes themselves, as in [Caniformia](https://davidfreeborn.github.io/all-life/#notes/dogsplus?tree).
 
 **Full lineage** shows the main taxonomic ranks first. **All branches** includes intermediate groups and unranked branches. **Relatives** counts each species at the nearest branch it shares with your selection. For example, a person and a bonobo meet at a closer fork than a person and a gorilla. The gorilla branch excludes the bonobos you have already seen.
 
-**Compare** accepts two species chosen by name or on the tree. **Highlight on tree** traces their branches in blue and orange. Green marks their common path. **Trace both lineages** shows the named groups along both paths and back to the root.
+**Compare** accepts two species chosen by name or on the tree. **Highlight on tree** traces their branches in blue and orange. A double ring marks the fork where they meet. Green marks their common path. On small screens, **A + B** stands in for a long name at the fork. **Trace both lineages** shows the named groups along both paths and back to the root.
 
 Press / for search. Use the arrow keys and Enter to choose a result. With the tree in focus, use + and − to zoom, arrows to pan, Home for all life and Escape to close a panel. The **Guide** includes the sources and methods.
 
@@ -27,6 +27,8 @@ The tree contains **56,409 illustrated species** in **12,003 named groups**, inc
 The tree is a selection. It favours organisms that people have seen and photographed. The availability of an openly licensed image also affects which species appear. Search and comparison use this same illustrated collection. The [previous edition](https://github.com/DavidFreeborn/all-life/tree/bc056e5) and its reference index of 2,336,825 two-part names remain available in the repository. Names without pictures are excluded from the interactive edition. Counts refer to distinct scientific names. Synonyms can inflate them. Community identifications and published classifications can change.
 
 Scientific names come first, followed by English names where available. Genus and species names appear in italics. For nine forks without a formal name in this edition, two descendant names joined by a plus sign identify the branch where they meet. The shorthand follows the idea of a [minimum clade](https://www.phylonames.org/code/articles/9).
+
+The atlas retains a branch but leaves it **unranked** when a source rank conflicts with the names or other ranks along the same path. For example, the name Dictyoptera occurs in two places. One is a beetle genus. The other branch includes both mantises and cockroaches. A rank assigned to one use of the name need not apply to the other.
 
 The atlas finds the smallest shared group in the displayed hierarchy. Many species have only a taxonomic placement. The common ancestor of a pair can be more recent than the available classification resolves. A fork with several descendants leaves the order of their separation open. Branch lengths have no time scale. Selected forks have individually sourced age estimates or fossil bounds. An extinct relative appears as a tip, without any implication that it was a direct ancestor.
 
@@ -72,9 +74,11 @@ This release includes the public index and images. Changes to live sources can p
 
 - Run `python tools/verify_portraits.py` with Pillow to check all image files, identifiers, credits, licence codes and decoded pixels. The audit cannot establish that every field identification is correct.
 - With Playwright and Chrome installed, run `node tools/check.cjs` for navigation, search, comparison and layout tests. Specify an optional deployed URL. The environment variables `ENGINE` and `EXE` select a different Playwright browser and executable.
-- Run `node tools/layout.cjs` for touch, zoom continuity and reduced-motion checks in Chrome.
+- Run `node tools/layout.cjs` for touch, label fades, layout changes, comparison visibility and reduced-motion checks in Chrome.
+- Run `node tools/gestures.cjs` to test zooming out after a rotation, reversing a pinch and moving two fingers together on both layouts.
 - Run `node tools/motion.cjs` to sample 150 successive wheel inputs in each layout at 1440 × 900. It checks uninterrupted scale changes, visible labels, motion of the target, reversal and requests for full image packets. Each timing series gives the sample count, median, 95th percentile and maximum in milliseconds. The render time measures JavaScript and canvas calls. The frame interval measures successive browser animation callbacks.
-- Run `node tools/check_ancestry.cjs` to check the branch ranges of every species and exercise the lineage and relatives controls. Set `CHANNEL=chrome` to use system Chrome.
+- Run `node tools/check_ancestry.cjs` to check rank order and relative counts for every species and exercise the lineage and relatives controls. Set `CHANNEL=chrome` to use system Chrome.
+- Run `node tools/check_credits.cjs` to compare every rendered credit and both links with the original metadata. It uses the local records and does not request third-party pages.
 - Run the three portrait sheet scripts without `--build` to check each cell against its source and test uniqueness.
 - Run `python tools/verify_catalog.py` to audit the separate reference index.
 

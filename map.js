@@ -14,6 +14,10 @@ const homeKeys =
 let circle = innerWidth >= 760 && innerHeight >= 560 && innerWidth > innerHeight * 0.93;
 let highlight = null;
 let tipSpacing;
+let notesEdge = 0;
+function measureNotes() {
+  notesEdge = !circle && w >= 720 && !notes.hidden ? notes.offsetLeft + notes.offsetWidth : 0;
+}
 function routeColour(n) {
   if (!highlight) return null;
   const a = contains(n, highlight[0]),
@@ -22,7 +26,7 @@ function routeColour(n) {
 }
 let namedForks = [],
   hovered = null,
-  navigationGroup = null;
+  navigationTarget = null;
 let heading,
   plotLeft,
   plotTop,
@@ -53,7 +57,7 @@ const angleDiff = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (t) => t * t * (3 - 2 * t);
 const ramp = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1));
 const wrap = (x, m) => ((x % m) + m) % m;
-function setup() {
+function setup(draw = true) {
   const bounds = plot.getBoundingClientRect();
   plotLeft = bounds.left;
   plotTop = bounds.top;
@@ -83,8 +87,7 @@ function setup() {
 
   dot = circle ? clamp(capacity * 0.105, 34, 108) : clamp(((h - 26) / count) * 0.83, 30, 92);
   r0 = Math.max(70, Math.min((h - dot - 36) / 2, (w - dot - (narrow ? 164 : 390)) / 2));
-  if (circle && narrow)
-    r0 = Math.max(39, Math.min((w - 96 - dot) / 2, (h - (h < 280 ? 35 : 110) - dot) / 2));
+  if (circle && narrow) r0 = Math.max(39, Math.min((w - 96 - dot) / 2, (h - (h < 280 ? 35 : 110) - dot) / 2));
   slot = circle ? (tau * r0) / count : (h - 18) / count;
   graph = circle ? r0 - dot / 2 - 16 : Math.max(72, w * 0.82 - dot * 1.1 - 60);
   if (!circle)
@@ -123,8 +126,10 @@ function setup() {
   $("ringView").setAttribute("aria-pressed", circle);
   plot.classList.toggle("small", w < 720);
   plot.classList.toggle("round", circle);
+  measureNotes();
   if (cam.z === 0) cam = homeCamera();
-  render(true);
+  if (draw) render(true);
+  else geometry();
 }
 function homeCamera() {
   return { z: 0, i: 0, a: -Math.PI / 2 };
@@ -179,7 +184,7 @@ function screenGap(a, b) {
   return circle ? Math.min(d, total - d) : d;
 }
 function getScope() {
-  if (navigationGroup) return navigationGroup;
+  if (navigationTarget) return navigationTarget.leaf ? navigationTarget.up : navigationTarget;
   if (cam.z < 0.65) return life;
   const i = Math.floor(circle ? cam.i : coord(h / 2 - oy)),
     n = tips[clamp(i, 0, tips.length - 1)];
@@ -309,9 +314,7 @@ function render(sync = false) {
       const ratio = span / goal;
       const score = forced
         ? 100
-        : n.leaf &&
-            span > 42 &&
-            (n === selection || (navigationGroup === n.up && Math.abs(cam.i - n.mid) < 0.001))
+        : n.leaf && span > 42 && (n === selection || n === navigationTarget)
           ? 92
           : (home ? 4 * (1 - ramp(0.37, 1.18, L - n.handoff)) - 0.75 * ramp(0.74, 1.2, L - n.handoff) : 0) +
             (previous ? 0.25 : 0) +
@@ -351,9 +354,7 @@ function render(sync = false) {
   picks.sort((a, b) => b.score - a.score || a.t - b.t);
 
   const collides = (b, gap = 5) =>
-    boxes.some(
-      (c) => c.l < b.r + gap && b.l < c.r + gap && c.top < b.bottom + gap && b.top < c.bottom + gap,
-    );
+    boxes.some((c) => c.l < b.r + gap && b.l < c.r + gap && c.top < b.bottom + gap && b.top < c.bottom + gap);
   for (const p of picks) {
     const { n, t, span, forced, home } = p;
     const atHome = home && L - n.handoff < 1.23;
@@ -396,8 +397,8 @@ function render(sync = false) {
     let box = {
       l: stack ? x - tw * 0.5 : left ? x - gap - tw : x - s * 0.5,
       r: stack ? x + tw * 0.5 : left ? x + s * 0.5 : x + gap + tw,
-      top: y - (stack && !below ? gap + tall : stack ? s * 0.5 : cap),
-      bottom: y + (stack && below ? gap + tall : stack ? s * 0.5 : cap),
+      top: y - (stack && !below ? gap + tall : stack ? s * 0.5 : Math.max(cap, tall / 2 - lift)),
+      bottom: y + (stack && below ? gap + tall : stack ? s * 0.5 : Math.max(cap, tall / 2 + lift)),
     };
     if (
       !forced &&
@@ -417,7 +418,14 @@ function render(sync = false) {
     )
       continue;
     const boundary = Math.min(box.l + 12, w - box.r + 12, box.top + 12, h - box.bottom + 12);
-    const fade = atHome || forced || n === selection ? 1 : ramp(4, 29, boundary);
+    // The first labels can reach an edge before they divide into smaller
+    // groups. Fade them out as the whole caption leaves the viewport.
+    const fade =
+      forced || n === selection
+        ? 1
+        : atHome
+          ? ramp(9, 12 + 17 * ramp(0, 0.4, L), boundary)
+          : ramp(4, 29, boundary);
     if (fade < 0.035) continue;
     const entry = {
       ...p,
@@ -470,8 +478,12 @@ function render(sync = false) {
     }
   ctx.globalAlpha = 1;
   syncPins(layout, sync);
-  if (!ring) drawStraight(layout, junctions, sync, stroke);
-  junctions.sort((a, b) => b.span - a.span);
+  const meeting = highlight && shared(...highlight);
+  const inset = selection ? notesEdge : 0;
+  if (!ring) drawStraight(layout, junctions, sync, stroke, meeting, inset);
+  // Keep the point where A and B meet labelled, even when there is only
+  // space for one name. Otherwise the much older forks can take its place.
+  junctions.sort((a, b) => (b.n === meeting) - (a.n === meeting) || b.span - a.span);
   const font = small ? 14 : 17;
   ctx.font = "500 " + font + 'px "EB Garamond",serif';
   for (const p of junctions) {
@@ -482,24 +494,30 @@ function render(sync = false) {
       (ring && L < 0.7) ||
       (!ring && p.alpha < 0.72) ||
       layout.some((e) => e.n === n) ||
-      (highlight && !routeColour(n))
+      (highlight && (small ? n !== meeting : !routeColour(n)))
     )
       continue;
     const text = label(n);
-    const width = Math.ceil(ctx.measureText(text).width) + 17;
-    const l = ring ? x - width / 2 : Math.max(7, Math.min(x - width / 2, graph - width - 21));
+    const natural = Math.ceil(ctx.measureText(text).width) + 17;
+    const compact = n === meeting && natural > graph - inset - 28;
+    const width = compact ? 60 : natural;
+    // Prefer the incoming side of the shared fork. Leave the two outgoing
+    // paths unobstructed, especially for a long pair of species names.
+    const ideal = n === meeting ? x - width + 18 : x - width / 2;
+    const l = ring ? ideal : Math.max(inset + 7, Math.min(ideal, graph - width - 21));
     if (l < 7 || l + width > w - 7 || (!ring && l + width > graph - 4)) continue;
-    for (const top of [y - 33, y + 10]) {
-      const box = { l, r: l + width, top, bottom: top + 23 };
-      if (top < 5 || top + 23 > h - 5 || collides(box, 12)) continue;
+    const height = small && n === meeting ? 18 : 23;
+    for (const top of [y - height - 10, y + 10]) {
+      const box = { l, r: l + width, top, bottom: top + height };
+      if (top < 5 || box.bottom > h - 5 || collides(box, 12)) continue;
       if (
         junctions.some(
-          (q) => q !== p && q.x > l - 5 && q.x < l + width + 5 && q.y > top - 5 && q.y < top + 28,
+          (q) => q !== p && q.x > l - 5 && q.x < l + width + 5 && q.y > top - 5 && q.y < box.bottom + 5,
         )
       )
         continue;
       boxes.push(box);
-      labels.push({ n, x: l, y: top, width, alpha: p.alpha });
+      labels.push({ n, x: l, y: top, width, alpha: p.alpha, meeting: n === meeting, compact });
       break;
     }
   }
@@ -590,6 +608,41 @@ function translate(p, x, y) {
   }
   p.wrap.style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0)";
 }
+// Use one reversible fade per marker. Its implicit end value follows the
+// current edge opacity. A label can lose its place after just one frame,
+// before it has even begun to appear. Starting a new fade from full opacity
+// at that point would make it flash brightly as it left the screen.
+function fadeMarker(n, p, entering) {
+  const duration = 122;
+  if (!p.fade) {
+    const fade = p.wrap.animate([{ opacity: 0, offset: 0 }], {
+      duration,
+      fill: "backwards",
+      easing: "ease-in-out",
+    });
+    p.fade = fade;
+    fade.onfinish = () => {
+      if (p.fade !== fade) return;
+      p.fade = null;
+      if (leaving.get(n) === p) {
+        leaving.delete(n);
+        p.wrap.remove();
+      }
+    };
+    if (entering) return;
+    fade.currentTime = duration;
+  }
+  // play() in reverse at time zero would seek to the opposite end.
+  if (!entering && !p.fade.currentTime) {
+    p.fade.cancel();
+    p.fade = null;
+    leaving.delete(n);
+    p.wrap.remove();
+    return;
+  }
+  p.fade.playbackRate = entering ? 1 : -1.45;
+  p.fade.play();
+}
 function syncPins(list, sync) {
   const instant = sync || reduced.matches;
   for (const p of active.values()) p.live = false;
@@ -601,13 +654,13 @@ function syncPins(list, sync) {
       if (p) {
         leaving.delete(n);
         p.wrap.inert = false;
-        p.fade?.cancel();
-      } else {
-        p = marker(n);
-        if (!instant)
-          p.wrap.animate([{ opacity: 0 }, { opacity: alpha }], { duration: 130, easing: "ease-out" });
-      }
+      } else p = marker(n);
+      if (!instant) fadeMarker(n, p, true);
       active.set(n, p);
+    }
+    if (instant && p.fade) {
+      p.fade.cancel();
+      p.fade = null;
     }
     p.t = b.t;
     p.live = true;
@@ -665,17 +718,7 @@ function syncPins(list, sync) {
       // Retiring labels travel on the same moving branch as their successors.
       leaving.set(n, p);
       p.wrap.inert = true;
-      p.fade = p.wrap.animate([{ opacity: p.alpha }, { opacity: 0 }], {
-        duration: 92,
-        fill: "forwards",
-        easing: "ease-out",
-      });
-      p.fade.onfinish = () => {
-        if (leaving.get(n) === p) {
-          leaving.delete(n);
-          p.wrap.remove();
-        }
-      };
+      fadeMarker(n, p, false);
     }
   for (const [n, p] of leaving) {
     if (instant) {
@@ -693,17 +736,20 @@ function syncForks(list, sync) {
       el.remove();
       forks.delete(n);
     }
-  for (const { n, x, y, width, root, alpha } of list) {
+  for (const { n, x, y, width, root, alpha, meeting, compact } of list) {
     let el = forks.get(n);
-    if (el && el.classList.contains("hub") !== !!root) {
+    if (el && (el.classList.contains("hub") !== !!root || el.compact !== compact || el.meeting !== meeting)) {
       el.remove();
       el = null;
     }
     if (!el) {
       el = document.createElement("button");
       el.dataset.id = n.id;
-      el.innerHTML = scientific(n);
-      el.className = root ? "hub" : "fork";
+      el.compact = compact;
+      el.meeting = meeting;
+      el.innerHTML = compact ? "A + B" : scientific(n);
+      el.className = root ? "hub" : meeting ? "fork meeting" : "fork";
+      if (meeting) el.setAttribute("aria-label", "Closest shared group, " + label(n));
       el.style.setProperty("--tone", n.colour);
       el.title = "Read about " + label(n);
       $("forks").append(el);
@@ -723,7 +769,7 @@ function syncForks(list, sync) {
 const straightPaths = new Map();
 let progression = 0,
   paintTick = 0;
-function drawStraight(layout, junctions, sync, stroke) {
+function drawStraight(layout, junctions, sync, stroke, meeting, inset) {
   const now = performance.now();
   const dt = sync || reduced.matches ? 1 : clamp((now - paintTick) / 155, 0.001, 0.28);
   paintTick = now;
@@ -803,13 +849,18 @@ function drawStraight(layout, junctions, sync, stroke) {
   }
   const root = fold(branches.get(life));
   const right = ox + graph - layout[0].size / 2;
-  const step = (right - ox) / Math.max(1, root.depth);
+  // Leave room for the open field notes without moving any portraits.
+  const step = (right - ox - inset) / Math.max(1, root.depth);
   function draw(p, level) {
     const x = right - p.depth * step;
     if (!p.kids.length) return;
+    // Finish all sibling curves at the same horizontal position. Otherwise
+    // the shorter route to an internal fork can cut across a longer route
+    // to an adjacent portrait, even when the traversal order is correct.
+    const nearest = Math.max(...p.kids.map((k) => k.depth));
+    const bend = (p.depth - nearest) * step * 0.48;
     for (const k of p.kids) {
       const u = right - k.depth * step;
-      const bend = Math.min((u - x) * 0.48, step * 0.79);
       ctx.beginPath();
       ctx.moveTo(x, p.y);
       ctx.bezierCurveTo(x + bend, p.y, x + bend * 0.75, k.y, x + 2 * bend, k.y);
@@ -819,11 +870,18 @@ function drawStraight(layout, junctions, sync, stroke) {
     }
     if (p.open < 0.02) return;
     ctx.beginPath();
-    ctx.arc(x, p.y, (w < 720 ? 3.6 : 5) * p.open, 0, tau);
+    const marked = p.n === meeting;
+    ctx.arc(x, p.y, (marked ? 6 : w < 720 ? 3.6 : 5) * p.open, 0, tau);
     ctx.fillStyle = "#fbfaf5";
     ctx.globalAlpha = p.open;
     ctx.fill();
     stroke(p.n, 1.85, p.open);
+    if (marked) {
+      ctx.fillStyle = "#246342";
+      ctx.beginPath();
+      ctx.arc(x, p.y, 2.4 * p.open, 0, tau);
+      ctx.fill();
+    }
     if (p.y < 3 || p.y > h - 3) return;
     const node = { n: p.n, x, y: p.y, alpha: p.open, span: p.depth * 130 };
     namedForks.push(node);

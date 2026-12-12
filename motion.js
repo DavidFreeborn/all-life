@@ -46,7 +46,7 @@ function cameraFor(n, frac = 0.94) {
   return z < 0.001 ? homeCamera() : { z, i: mid, a };
 }
 function go(n, now = false) {
-  navigationGroup = n.leaf ? n.up : n;
+  navigationTarget = n;
   restore(cameraFor(n), now ? 0 : 520);
 }
 // Keep a nearby destination in the same field of view. For a distant jump,
@@ -147,11 +147,17 @@ function restore(next, ms = 510) {
 // element on every event. Changing the pivot cannot change the current frame.
 function pivot(x, y, n) {
   const pointer = x != null;
-  const i = n ? coord(place(n)) : pointer ? pointerIndex(x, y) : cam.z === 0 ? names.insects.mid : cam.i;
-  if (!circle) return { x, y, i, a: cam.z === 0 && !pointer ? 0.5 : (oy + pos(i)) / h };
+  // At rest the centre of the straight tree varies with the screen size.
+  // Start a keyboard or button zoom at the branch actually shown there.
+  const centre = () => (circle ? names.insects.mid : coord(h / 2 - oy));
+  const i = n ? coord(place(n)) : pointer ? pointerIndex(x, y) : cam.z === 0 ? centre() : cam.i;
+  if (!circle) return { x, y, i, a: (oy + pos(i)) / h };
   const a = cam.z === 0 ? homeAngle(i) : cam.a;
   const arc = cam.z === 0 ? 0 : angleDiff((pos(i) - focus) / radius) * radius;
-  return { x, y, i, a, arc, z: cam.z };
+  // Choose the way back to the overview once. Repeating angleDiff as
+  // arc / radius grows could reverse the rotation halfway through a zoom.
+  const spin = angleDiff(a + arc / radius - homeAngle(i)) - arc / radius;
+  return { x, y, i, a, arc, spin, z: cam.z, slide: 0, peak: cam.z };
 }
 function applyZoom(z) {
   if (z <= 0) {
@@ -162,9 +168,11 @@ function applyZoom(z) {
   if (circle) {
     measure(z);
     // Return any rotation from a pan smoothly to the canonical overview.
-    const fade = ramp(0, Math.min(1.5, aim.z), z);
-    const correction = angleDiff(a + aim.arc / radius - homeAngle(i));
-    const offset = aim.arc - radius * correction * (aim.z > 0 ? 1 - fade : 0);
+    const fade = aim.z > 0 ? ramp(0, Math.min(1.5, aim.z), z) : 1;
+    // Fade any movement made during a pinch independently. A stationary
+    // midpoint must return to its original angle when the pinch reverses.
+    const slide = aim.slide ? aim.slide * ramp(0, Math.min(1.5, aim.peak), z) : 0;
+    const offset = aim.arc * fade - radius * aim.spin * (1 - fade) + slide;
     if (offset !== 0) i = coord(wrap(pos(i) - offset, total));
   }
   cam = { z, i, a };
@@ -188,10 +196,10 @@ function advance(t) {
   render();
   if (!done) frame = requestAnimationFrame(advance);
 }
-function zoom(amount, x, y, finger = false, n = null) {
-  if (!amount) return;
+function zoom(amount, x, y, finger = false, n = null, shift = 0) {
+  if (!amount && !shift) return;
   if (flight && !wheelMotion) halt();
-  navigationGroup = null;
+  navigationTarget = null;
   hovered = null;
   plot.style.cursor = "";
   if (
@@ -205,12 +213,20 @@ function zoom(amount, x, y, finger = false, n = null) {
   const band = bands.find((b) => aim.i < b.hi) || bands.at(-1);
   const max = Math.max(cam.z, Math.log2(tipSpacing / band.base));
   const z = clamp(origin + amount, 0, Math.min(limit, max));
-  if (z === origin) return;
+  if (z === origin && !(shift && z > 0)) return;
   if (finger || reduced.matches) {
     if (frame) cancelAnimationFrame(frame);
     flight = frame = null;
     wheelMotion = false;
     velocity = 0;
+    if (finger) {
+      // Keep one world point between the fingers. Its screen offset can
+      // change even at constant separation or at the maximum scale.
+      if (circle) {
+        aim.slide += shift;
+        aim.peak = Math.max(aim.peak, z);
+      } else aim.a = (oy + pos(aim.i) + shift) / h;
+    }
     applyZoom(z);
     render();
     return;
@@ -225,7 +241,7 @@ function zoom(amount, x, y, finger = false, n = null) {
 }
 function pan(distance) {
   halt();
-  navigationGroup = null;
+  navigationTarget = null;
   if (cam.z < 0.0001) return;
   let next = (circle ? focus : h / 2 - oy) + distance;
   if (!circle) {
@@ -244,15 +260,17 @@ function flushDrag() {
   dragFrame = 0;
   const old = dragStart,
     next = gesture();
+  const angle = Math.atan2(old.y - oy, old.x - ox);
+  const dx = next.x - old.x,
+    dy = next.y - old.y;
+  const shift = circle ? dy * Math.cos(angle) - dx * Math.sin(angle) : dy;
   if (pointers.size > 1 && old.dist > 1 && next.dist > 1) {
-    zoom(Math.log2(next.dist / old.dist), next.x, next.y, true);
-  } else {
-    const angle = Math.atan2(old.y - oy, old.x - ox);
-    const dx = next.x - old.x,
-      dy = next.y - old.y;
-    const delta = dx * Math.sin(angle) - dy * Math.cos(angle);
-    pan(circle ? delta : -dy);
-  }
+    zoom(Math.log2(next.dist / old.dist), old.x, old.y, true, null, shift);
+    if (aim) {
+      aim.x = next.x;
+      aim.y = next.y;
+    }
+  } else pan(-shift);
 }
 let dragged = false,
   gestureAt = -Infinity,
@@ -331,6 +349,7 @@ plot.addEventListener("pointermove", (e) => {
 function upPointer(e) {
   if (!pointers.has(e.pointerId)) return;
   flushDrag();
+  if (pointers.size > 1 && !flight) aim = null;
   pointers.delete(e.pointerId);
   if (!pointers.size && dragged) {
     gestureAt = performance.now();

@@ -59,7 +59,58 @@ const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/i
     console.log("Zoom samples", track);
     assert(track.frames.length > 2 && track.same);
     assert(track.frames.slice(1).every((v, i) => v >= track.frames[i]));
+    // Interrupt a new portrait early in its entrance. On reversal it must
+    // continue at the same opacity, even before the next animation frame.
+    const fade = await p.evaluate(() => {
+      halt();
+      cam = homeCamera();
+      render(true);
+      const initial = new Set(active.keys());
+      aim = pivot(null, null, names.insects);
+      applyZoom(2);
+      render();
+      const [n, entry] = [...active].find(([n, p]) => !initial.has(n) && p.alpha > 0.9);
+      const opacity = () => Number(getComputedStyle(entry.wrap).opacity);
+      entry.wrap.getAnimations()[0].currentTime = 20;
+      const before = opacity();
+      cam = homeCamera();
+      render();
+      return { before, after: opacity(), retiring: leaving.has(n) };
+    });
+    assert(fade.retiring && fade.before > 0 && fade.before < 0.4);
+    assert(Math.abs(fade.after - fade.before) < 0.01);
+    await p.waitForFunction(
+      () => !leaving.size && active.size === document.querySelectorAll(".marker").length,
+    );
     await p.emulateMedia({ reducedMotion: "reduce" });
+    // A freely chosen focus is a fractional position, not a request to
+    // magnify the closest species. Test near the overview and at depth.
+    const switches = await p.evaluate(() => {
+      const pairs = [];
+      for (const ring of [true, false]) {
+        whole(false);
+        layout(ring);
+        for (const level of [0.552, 4, 10]) {
+          whole(false);
+          const node = ring ? names.insects : names.arthropods;
+          const [x, y] = point(place(node));
+          zoom(level, x, y, false, node);
+          const before = { ...cam };
+          layout(!ring);
+          const other = { ...cam, visible: active.size };
+          layout(ring);
+          pairs.push({ before, other, after: { ...cam } });
+        }
+      }
+      return pairs;
+    });
+    for (const { before, other, after } of switches) {
+      assert(other.visible > 1);
+      assert.equal(other.i, before.i);
+      assert(Math.abs(other.z - before.z) < 2);
+      assert.equal(after.i, before.i);
+      assert(Math.abs(after.z - before.z) < 0.001);
+    }
     const results = await p.evaluate(() => {
       const failed = [];
       for (let view of [true, false]) {
@@ -113,6 +164,33 @@ const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/i
       return ranges;
     });
     assert.deepEqual(landscape, []);
+    for (const [width, height] of [
+      [390, 844],
+      [320, 564],
+      [844, 390],
+      [820, 1180],
+      [1440, 900],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForFunction(() => w === innerWidth && h === plot.clientHeight);
+      const failures = await p.evaluate(() => {
+        const failed = [];
+        for (const [a, b] of examples) {
+          showBoth(names[a], names[b]);
+          const fork = forks.get(shared(names[a], names[b]));
+          if (
+            !fork?.classList.contains("meeting") ||
+            !active.has(names[a]) ||
+            !active.has(names[b]) ||
+            document.body.scrollWidth > innerWidth ||
+            $("more").getBoundingClientRect().right > innerWidth
+          )
+            failed.push([a, b]);
+        }
+        return failed;
+      });
+      assert.deepEqual(failures, [], "Shared fork and endpoints at " + width + "px");
+    }
     assert.deepEqual(errors, []);
   } finally {
     await b.close();

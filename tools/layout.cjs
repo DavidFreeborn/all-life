@@ -86,6 +86,12 @@ const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/i
           if (!active.size || scope !== (n.leaf ? n.up : n)) failed.push([view, k, scope.id]);
         }
       }
+      // Even at overview scale, both comparison endpoints must survive
+      // the removal of unlabelled branches.
+      for (const [a, b] of examples) {
+        showBoth(names[a], names[b]);
+        if (!active.has(names[a]) || !active.has(names[b])) failed.push([a, b]);
+      }
       return failed;
     });
     console.log("Unexpected positions", results);

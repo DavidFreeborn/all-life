@@ -98,6 +98,18 @@ function closeModal() {
 function hideNotes() {
   notes.hidden = true;
   selection = null;
+  const last = states.at(-1);
+  if (
+    last &&
+    !last.node &&
+    last.circle === circle &&
+    last.i === cam.i &&
+    last.z === cam.z &&
+    last.a === cam.a
+  ) {
+    states.pop();
+    savedTag = "";
+  }
   notes.replaceChildren();
   render();
   writeHash();
@@ -128,10 +140,14 @@ function back() {
     setup();
   }
   restore({ z: state.z, i: state.i, a: state.a }, 350);
-  if (state.node) showNotes(names[state.node]);
-  else
+  if (state.node) {
+    showNotes(names[state.node]);
+    writeHash(state.node);
+  } else
     writeHash(
-      state.z === 0 ? "life" : tips[Math.min(tips.length - 1, Math.floor(state.i))]?.up?.id || "life",
+      state.z === 0
+        ? "life"
+        : state.group || tips[Math.min(tips.length - 1, Math.floor(state.i))]?.up?.id || "life",
     );
   updateBar();
 }

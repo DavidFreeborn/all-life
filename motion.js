@@ -52,7 +52,7 @@ function restore(next, ms = 510) {
     } else {
       if (start.z === 0) {
         left = right;
-        a = homeAngle(next.i) + angleDiff(next.a - homeAngle(next.i)) * s;
+        a = next.a;
       }
       if (next.z === 0) {
         right = left;

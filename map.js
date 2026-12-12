@@ -188,7 +188,7 @@ function render(sync = false) {
     const home = index !== -1;
     // Rank nearby names at the current reading scale. The tree itself is
     // independent of the labels, even through a change of label priority.
-    if ((L > 0.08 || home) && screenGap(mid, centre) <= half + 15) {
+    if ((L > 0.08 || home || highlight?.includes(n)) && screenGap(mid, centre) <= half + 15) {
       const forced = highlight?.includes(n);
       const priority =
         (forced ? 100 : 0) +

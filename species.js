@@ -58,6 +58,7 @@ for (const [i, [k, trail, sci, label, ott, taxon, photo, pop]] of field.entries(
 }
 window.field = null;
 function indexTree(n, parent, depth) {
+  n.originalParent = n.up;
   // Keep every named branching point. A single remaining child adds no fork.
   if (n.added && n.kids.length === 1) {
     delete names[n.id];
@@ -89,6 +90,30 @@ function indexTree(n, parent, depth) {
   return n;
 }
 indexTree(life, null, 0);
+// Identify otherwise unnamed forks by two descendants whose paths join
+// there. Keep the original English description searchable. These pairs
+// identify a branch in this edition, not a proposed taxonomic name.
+const branchPairs = {
+  cycad: ["ginkgo-biloba", "cycas-revoluta"],
+  conifers: ["pine", "cypress"],
+  restflowers: ["nymphaea-alba", "mesangio"],
+  core: ["rosids", "asterids"],
+  whaleline: ["pakicetus-inachus", "whales"],
+  neanderkin: ["homo-sapiens", "homo-neanderthalensis"],
+  tigercats: ["panthera-tigris", "panthera-uncia"],
+  lioncats: ["panthera-leo", "panthera-onca"],
+  lions: ["panthera-leo", "panthera-spelaea"],
+};
+for (const [id, pair] of Object.entries(branchPairs)) {
+  const n = names[id];
+  n.pair = pair.map((key) => names[key]);
+  if (shared(...n.pair) !== n) throw Error("Check the illustrated fork for " + id);
+  const [a, b] = n.pair;
+  const second =
+    b.leaf && b.sci.split(" ")[0] === a.sci.split(" ")[0] ? b.sci[0] + ". " + b.sci.split(" ")[1] : b.sci;
+  n.sci = a.sci + " + " + second;
+  n.key += " " + flat(a.sci + " " + b.sci);
+}
 // A grouped portrait must differ from every other group at thumbnail size.
 const covers = new Set(Object.values(plateIds).map((ids) => ids.slice(0, 3).join()));
 for (const n of taxa)
@@ -166,7 +191,7 @@ function thumbnail(n, big = false) {
   }
   const img = new Image();
   img.draggable = false;
-  img.alt = n.name;
+  img.alt = [label(n), line(n)].filter(Boolean).join(", ");
   img.style.objectPosition = focalPoints[n.id] || "50% 50%";
   if (n.source) {
     img.src = "assets/" + n.id + ".webp";
@@ -188,17 +213,28 @@ function thumbnail(n, big = false) {
     });
   return img;
 }
-const line = (n) =>
-  n.leaf
-    ? n.extinct
-      ? n.source.period
-      : n.name === n.sci
-        ? n.up?.name || ""
-        : n.sci
-    : fmt(n.size) + " species";
+// Use one convention for names on the map, in lists and in the field notes.
+// Leave the second line empty rather than replacing it with a parent or date.
+function line(n) {
+  if (!n.name || n.name.toLowerCase() === n.sci.toLowerCase()) return "";
+  if (n.leaf && n.extinct && n.name === n.sci.split(" ")[0]) return "";
+  return n.name;
+}
 function picture(el, n, big) {
   el.replaceChildren(thumbnail(n, big));
 }
 function label(n) {
-  return (n.extinct ? "† " : "") + title(n);
+  return (n.extinct ? "† " : "") + n.sci;
+}
+function isItalic(n) {
+  return n.leaf || window.rankOf?.(n) === "Genus";
+}
+function scientific(n, mark = true) {
+  if (n.pair)
+    return n.sci
+      .split(" + ")
+      .map((s, i) => (isItalic(n.pair[i]) ? "<i>" + esc(s) + "</i>" : esc(s)))
+      .join(" + ");
+  const name = esc(n.sci);
+  return (mark && n.extinct ? "†\u202f" : "") + (isItalic(n) ? "<i>" + name + "</i>" : name);
 }

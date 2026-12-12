@@ -42,7 +42,7 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     const close = () => p.keyboard.press("Escape");
     assert(await p.locator("#notes").isHidden());
     const before = await snap();
-    await click(".pin[data-id=insects]");
+    await click(".caption[data-id=insects]");
     assert(await p.locator("#notes").isVisible());
     assert.equal(await snap(), before);
     await click("#notes button.primary");
@@ -59,6 +59,12 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     assert.equal(await snap(), before);
     await click("#whole");
     await wait();
+    await click(".pin[data-id=insects]");
+    await wait();
+    assert(await p.evaluate(() => scope === names.insects && notes.hidden && cam.z > 1));
+    await click("#back");
+    await wait();
+    assert.equal(await snap(), before);
     await click("#find");
     await p.locator("#query").fill("Human");
     await p.keyboard.press("Enter");
@@ -69,6 +75,8 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     await click("#whole");
     await wait();
     await click("#browse");
+    await p.locator("#filter").selectOption("living");
+    assert.match(await p.locator("#count").textContent(), /^56,344 /);
     await p.locator("#filter").selectOption("extinct");
     assert.match(await p.locator("#count").textContent(), /^65 /);
     await click("#results .tile");
@@ -77,9 +85,9 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     await close();
     await click("#compareBtn");
     await click('[data-do^="duo/"]');
-    assert.equal(await p.locator(".meet h2").textContent(), "Coelurosaurs");
+    assert.equal(await p.locator(".meet h2").textContent(), "Coelurosauria");
     await click("[data-do=trace]");
-    assert((await p.locator(".path button").count()) > 15);
+    assert((await p.locator(".rank-route button").count()) > 15);
     await click('[data-do^="both/"]');
     await wait();
     assert.equal(await p.locator(".pin.traced").count(), 2);
@@ -95,6 +103,9 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     await click("#notes .hero");
     await p.waitForSelector("#large img");
     assert(await p.locator("figcaption").isVisible());
+    await p.waitForSelector("figcaption a");
+    assert.equal(await p.locator("figcaption a").count(), 2);
+    assert.equal(await p.locator("figcaption [href*=creativecommons]").count(), 1);
     await close();
     await click("#notes button.primary");
     await p.fill("#query", "Alcedo atthis");
@@ -143,8 +154,8 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
           const rects = [],
             bad = [];
           for (const pin of document.querySelectorAll(".pin")) {
-            if (pin.style.pointerEvents === "none") continue;
-            for (const el of [pin, pin.querySelector(".caption")]) {
+            if (pin.closest("[inert]")) continue;
+            for (const el of [pin, pin.parentNode.querySelector(".caption")]) {
               const r = el.getBoundingClientRect();
               if (
                 r.x < -0.5 ||
@@ -165,6 +176,7 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
               rects.push([r, pin.dataset.id]);
             }
           }
+          for (const n of landmarks) if (!active.has(n)) bad.push("missing " + n.id);
           return [document.body.scrollWidth, document.body.scrollHeight, active.size, bad];
         });
         console.log(width, mode, ...checks);

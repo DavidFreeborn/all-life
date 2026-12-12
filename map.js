@@ -22,7 +22,24 @@ function routeColour(n) {
 let namedForks = [],
   hovered = null,
   navigationGroup = null;
-let w, h, slot, dot, r0, graph, landmarks, bands, limit, total, radius, ox, oy, focus, detail;
+let heading,
+  plotLeft,
+  plotTop,
+  w,
+  h,
+  slot,
+  dot,
+  r0,
+  graph,
+  landmarks,
+  bands,
+  limit,
+  total,
+  radius,
+  ox,
+  oy,
+  focus,
+  detail;
 let cam = { z: 0, i: 0, a: 0 },
   flight,
   frame,
@@ -35,18 +52,20 @@ const angleDiff = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (t) => t * t * (3 - 2 * t);
 const ramp = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1));
 const wrap = (x, m) => ((x % m) + m) % m;
-const order = (x) => clamp(x, 0, tips.length);
 function setup() {
+  const bounds = plot.getBoundingClientRect();
+  plotLeft = bounds.left;
+  plotTop = bounds.top;
   w = plot.clientWidth;
   h = plot.clientHeight;
-  const dpr = Math.min(devicePixelRatio || 1, 2.5);
+  const dpr = Math.min(devicePixelRatio || 1, 2);
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const narrow = w < 720;
   const capacity = circle ? Math.min(h, w - 2 * clamp(w * 0.17, 100, 210)) : h;
   let keys = homeKeys;
-  if (!circle || capacity < 535 || w < 935)
+  if (!circle || capacity < 572 || w < 1000)
     keys =
       capacity >= 700
         ? "bacteria halo sar green fungi cnidaria molluscs arthropods rayfins amphibians ornithischia birds mammals".split(
@@ -57,11 +76,14 @@ function setup() {
           : capacity >= 370
             ? "bacteria green fungi insects rayfins birds mammals".split(" ")
             : "bacteria green insects birds mammals".split(" ");
+  if (h < 217 && w < 720) keys = "bacteria green insects birds".split(" ");
   landmarks = keys.map((k) => names[k]).sort((a, b) => a.lo - b.lo);
   const count = landmarks.length;
+
   dot = circle ? clamp(capacity * 0.105, 34, 108) : clamp(((h - 26) / count) * 0.83, 30, 92);
   r0 = Math.max(70, Math.min((h - dot - 36) / 2, (w - dot - (narrow ? 164 : 390)) / 2));
-  if (circle && narrow) r0 = Math.max(49, Math.min((w - 96 - dot) / 2, (h - 110 - dot) / 2));
+  if (circle && narrow)
+    r0 = Math.max(39, Math.min((w - 96 - dot) / 2, (h - (h < 280 ? 35 : 110) - dot) / 2));
   slot = circle ? (tau * r0) / count : (h - 18) / count;
   graph = circle ? r0 - dot / 2 - 16 : Math.max(72, w * 0.82 - dot * 1.1 - 60);
   if (!circle)
@@ -82,6 +104,17 @@ function setup() {
     band(n.lo, n.hi, slot * (1 - left - right));
     if (j === count - 1) band(n.hi, next, slot * right);
   });
+  // Every node that lies inside one band needs only a multiply and add.
+  // Only the ancestors of the overview groups ever straddle a boundary.
+  let bandIndex = 0;
+  for (const n of taxa) {
+    while (n.lo >= bands[bandIndex].hi) bandIndex++;
+    const b = bands[bandIndex];
+    n.band = n.hi <= b.hi ? b : null;
+    n.home = landmarks.includes(n);
+    // Large clades reveal subdivisions earlier than sparse ones.
+    if (n.home) n.handoff = clamp((3.4 - Math.log10(n.size)) * 0.18, -0.11, 0.33);
+  }
   limit = Math.max(...bands.map((b) => Math.log2(128 / b.base)));
   $("treeView").setAttribute("aria-pressed", !circle);
   $("ringView").setAttribute("aria-pressed", circle);
@@ -115,32 +148,35 @@ function geometry() {
   measure(cam.z);
   detail = ramp(0, 1.35, cam.z);
   focus = pos(cam.i);
+  // Ease the local tangent towards a reading baseline as curvature recedes.
+  // The fourfold symmetry keeps this continuous through diagonal sectors.
+  heading = cam.a - 0.245 * Math.sin(4 * cam.a) * ramp(0.65, 4.4, cam.z);
   if (circle) {
-    ox = w / 2 - (radius - r0 - detail * Math.max(0, w / 2 - r0 - 300)) * Math.cos(cam.a);
-    oy = h / 2 - (radius - r0 + detail * Math.min(112, h * 0.13)) * Math.sin(cam.a);
+    ox = w / 2 - (radius - r0 - detail * Math.max(0, w / 2 - r0 - 300)) * Math.cos(heading);
+    oy = h / 2 - (radius - r0 + detail * Math.min(127, h * 0.17)) * Math.sin(heading);
   } else {
-    const target = cam.a || 0.5;
+    const target = cam.a;
     ox = 26;
     oy = clamp(h * target - focus, h - total - 9, 9);
   }
 }
 function point(t, d = 0) {
   if (!circle) return [ox + graph - d, oy + t];
-  const a = cam.a + (t - focus) / radius;
+  const a = heading + (t - focus) / radius;
   return [ox + (radius - d) * Math.cos(a), oy + (radius - d) * Math.sin(a)];
 }
 function pointerIndex(x, y) {
   if (!circle) return coord(clamp(y - oy, 0, total));
   const a = Math.atan2(y - oy, x - ox);
-  return coord(wrap(focus + angleDiff(a - cam.a) * radius, total));
+  return coord(wrap(focus + angleDiff(a - heading) * radius, total));
 }
 function screenGap(a, b) {
   let d = Math.abs(a - b);
   return circle ? Math.min(d, total - d) : d;
 }
 function getScope() {
-  if (navigationGroup && !flight) return navigationGroup;
-  if (cam.z < 0.14) return life;
+  if (navigationGroup) return navigationGroup;
+  if (cam.z < 0.65) return life;
   const i = Math.floor(circle ? cam.i : coord(h / 2 - oy)),
     n = tips[clamp(i, 0, tips.length - 1)];
   const span = circle ? Math.min(w, h) * 0.91 : h;
@@ -148,487 +184,647 @@ function getScope() {
   while (g.up && pos(g.hi) - pos(g.lo) < span * 0.72) g = g.up;
   return g;
 }
+
+// Both projections use the same ordered branch spans. The positions of
+// individual tips stay independent of the labels chosen for this frame.
+function place(n) {
+  const b = n.band;
+  return b ? b.offset + (n.mid - b.lo) * b.step : (pos(n.lo) + pos(n.hi)) / 2;
+}
+function spanOf(n) {
+  return n.band ? n.size * n.band.step : pos(n.hi) - pos(n.lo);
+}
 function render(sync = false) {
   geometry();
   ctx.clearRect(0, 0, w, h);
-  const pad = dot / 2 + 14,
+  ctx.lineJoin = ctx.lineCap = "round";
+  const small = w < 720,
     ring = circle,
-    small = w < 720;
-  const reach = ring ? Math.min(radius - pad - 9, Math.max(110, r0 + 100 * detail)) : graph;
-  const maxY = ring ? Math.min(total / 2, Math.hypot(w, h) * 1.2) : h;
+    L = cam.z;
+  const size0 = Math.min(dot, small ? 52 : 100, ring ? slot * 0.7 : slot * 0.92);
+  const size = size0 + (Math.min(small ? 52 : ring ? 76 : 66, h * 0.18) - size0) * ramp(0.2, 1.5, L);
+  const pad = size * 0.5 + 12,
+    rootHole = clamp(radius * 0.09, 18, 44);
+  const reach = ring ? Math.min(radius - pad - rootHole, Math.max(110, r0 + detail * 128)) : graph - pad;
+  const diagonal = Math.hypot(w, h);
   const centre = ring ? focus : h / 2 - oy;
-  const half = ring ? maxY : h / 2 + 130;
-  let pick = [],
+  const half = ring ? Math.min(total / 2 + 0.5, diagonal * 0.91 + 90) : h / 2 + 90;
+  const minBranch = ring ? 8 : Math.min(16, size * 0.27);
+  const levels = Math.log1p(Math.min(total, Math.max(h, 620) * 3) / 26);
+  const goal = ring ? clamp(size + 46, 83, 139) : clamp(size + 19, 50, 93);
+  const picks = [],
     junctions = [],
-    lines = [],
-    stems = [];
-  const goal = ring ? clamp(dot + 44, 84, 136) : clamp(slot * 1.08, 68, 95);
-  const L = cam.z;
-  const interval = (n) => pos(n.hi) - pos(n.lo);
-  const rmin = ring ? clamp(radius * 0.09, 18, 42) : 0;
-  const levels = Math.log1p(Math.min(total, Math.max(h, 720) * 3) / 24);
-  const edge = ring ? pad : 0;
-  function walk(n, prev) {
-    const low = pos(n.lo),
-      high = pos(n.hi),
-      mid = (low + high) / 2,
-      span = high - low;
-    if (screenGap(mid, centre) > half + span / 2 + 60) return;
-    const last = n.leaf || (span < 5 && !routeColour(n));
-    const spread = Math.log1p(span / 24) / levels;
-    let deep = last ? 0 : spread * reach;
-    // Named forks at similar scales still need room to branch.
-    if (prev) deep = Math.min(deep, Math.max(0, prev.d - edge - Math.max(2, reach * 0.026)));
-    if (!prev) deep = ring ? Math.min(radius - edge - rmin, deep + Math.min(150, radius * 0.15)) : reach;
-    let d = deep + edge;
-    const p = { n, t: mid, d, span, low, high };
-    if (prev && ring) lines.push([prev, p]);
-    if (!last && deep > 0 && screenGap(mid, centre) < half) junctions.push(p);
-    let index = landmarks.indexOf(n);
-    const home = index !== -1;
-    // Rank nearby names at the current reading scale. The tree itself is
-    // independent of the labels, even through a change of label priority.
-    if ((L > 0.08 || home || highlight?.includes(n)) && screenGap(mid, centre) <= half + 15) {
-      const forced = highlight?.includes(n);
-      const priority =
-        (forced ? 100 : 0) +
-        (n === selection && n.leaf && span > 30 ? 12 : 0) +
-        (home ? 7 * (1 - ramp(0.28, 1.72, L)) : 0) +
-        (n.source ? 0.8 : n.added ? 0 : 0.31) +
-        Math.log10(n.weight + 1) * 0.055;
-      const target = Math.abs(Math.log2(Math.max(0.2, span) / goal));
-      const score = priority - target * (n.leaf ? 0.36 : 1);
-      if (forced || (home && L < 0.9) || ((span > 4 || n.leaf) && span < goal * 1.75))
-        pick.push({ ...p, home, score, forced });
-    }
-    if (last) return;
-    const first = n.kids[0],
-      end = n.kids.at(-1);
-    const a = (pos(first.lo) + pos(first.hi)) / 2,
-      b = (pos(end.lo) + pos(end.hi)) / 2;
-    if (ring && b > a) stems.push([n, d, a, b]);
-    for (const c of n.kids) walk(c, p);
-  }
-  walk(life, null);
+    layout = [],
+    labels = [],
+    boxes = [];
   const tint = hovered || selection;
-  function draw(n, width, alpha = 1) {
+  const emphasized = highlight ? new Set([...lineage(highlight[0]), ...lineage(highlight[1])]) : null;
+  function stroke(n, width, alpha = 1) {
     const path = routeColour(n);
-    if (highlight) {
-      ctx.globalAlpha = path ? 1 : 0.17;
-      ctx.strokeStyle = path || n.colour;
-      ctx.lineWidth = path ? Math.max(3.5, width) : width;
-      ctx.stroke();
-      return;
-    }
-    ctx.globalAlpha = alpha * (tint && !contains(tint, n) && !contains(n, tint) ? 0.43 : 1);
-    ctx.strokeStyle = n.colour;
-    ctx.lineWidth = tint && contains(n, tint) ? Math.max(2.3, width * 1.4) : width;
+    ctx.globalAlpha = highlight
+      ? path
+        ? 1
+        : 0.18 * alpha
+      : alpha * (tint && !contains(tint, n) && !contains(n, tint) ? 0.42 : 1);
+    ctx.lineWidth = path
+      ? Math.max(3.6, width)
+      : tint && contains(n, tint)
+        ? Math.max(2.2, width * 1.34)
+        : width;
+    ctx.strokeStyle = path || n.colour;
     ctx.stroke();
   }
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  if (ring) {
-    for (let [n, d, a, b] of stems) {
-      const r = radius - d;
-      if (d > 2 * Math.hypot(w, h)) continue;
-      if (r < 0) continue;
-      ctx.beginPath();
-      ctx.arc(ox, oy, r, cam.a + (a - focus) / radius, cam.a + (b - focus) / radius);
-      draw(n, clamp(2.2 - d * 0.0008, 0.85, 2), 0.85);
-    }
-  }
-  for (const [p, q] of lines) {
-    const [x, y] = point(q.t, p.d),
-      [u, v] = point(q.t, q.d);
-    if (q.d > 2 * Math.hypot(w, h)) continue;
+  function connector(n, d, first, end, alpha) {
+    if (first >= end) return;
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(u, v);
-    draw(q.n, clamp(0.74 + Math.log1p(q.span) * 0.41, 0.82, 3.4), clamp(0.53 + q.span * 0.022, 0.48, 1));
+    const r = radius - d;
+    if (r < 0.5 || d > diagonal * 1.2) return;
+    // Keep the canvas path short even if the underlying radius is millions
+    // of pixels. Arc endpoints still coincide with their radial connectors.
+    if (radius > diagonal * 2) {
+      const at = (first + end) * 0.5;
+      const offset = angleDiff((at - focus) / radius) * radius;
+      const left = Math.max(-half, offset + (first - at)),
+        right = Math.min(half, offset + (end - at));
+      if (right <= left) return;
+      ctx.arc(ox, oy, r, heading + left / radius, heading + right / radius);
+    } else ctx.arc(ox, oy, r, heading + (first - focus) / radius, heading + (end - focus) / radius);
+    stroke(n, 1.75, alpha * 0.94);
+  }
+  function walk(n, parentD, opacity) {
+    const t = place(n),
+      span = spanOf(n);
+    const dist = screenGap(t, centre);
+    if (dist > half + span * 0.5) return;
+    const trace = emphasized?.has(n);
+    const forced = trace && n.leaf;
+    const home = n.home,
+      previous = active.has(n);
+    // A fork opens continuously as its full width becomes legible.
+    const open = n.leaf ? 0 : trace ? 1 : ramp(minBranch * 0.55, minBranch * 1.35, span);
+    let d = pad;
+    if (ring && open) {
+      const spread = Math.log1p(span / 26) / levels;
+      d += open * spread * reach;
+      if (n === life) d = Math.min(radius - rootHole, d + Math.min(150, radius * 0.15));
+      else d = Math.min(d, Math.max(pad, parentD - Math.max(2, reach * 0.024)));
+    }
+    if (ring && n !== life && dist < half && parentD > d + 0.03 && d < diagonal) {
+      const a = heading + (t - focus) / radius,
+        dx = Math.cos(a),
+        dy = Math.sin(a);
+      const r = radius - d;
+      const x = ox + r * dx,
+        y = oy + r * dy;
+      const len = parentD - d;
+      const u = x - dx * len,
+        v = y - dy * len;
+      if (Math.max(x, u) > -3 && Math.min(x, u) < w + 3 && Math.max(y, v) > -3 && Math.min(y, v) < h + 3) {
+        ctx.beginPath();
+        ctx.moveTo(u, v);
+        ctx.lineTo(x, y);
+        stroke(
+          n,
+          clamp(0.76 + Math.log1p(span) * 0.4, 0.8, 3.4),
+          opacity * clamp(0.43 + span * 0.045, 0.46, 1),
+        );
+      }
+    }
+    if (ring && open && dist < half && span > 18 && n !== life) {
+      const [x, y] = point(t, d);
+      if (x > 1 && x < w - 1 && y > 1 && y < h - 1)
+        junctions.push({ n, t, x, y, d, span, alpha: open * opacity });
+    }
+    if (
+      n !== life &&
+      dist < half &&
+      (forced ||
+        (home && L - n.handoff < 1.23) ||
+        (L > 0.17 && span <= goal * 2.35 && (span > goal * 0.1 || (n.leaf && span > 1.5) || n.source)))
+    ) {
+      const ratio = span / goal;
+      const score = forced
+        ? 100
+        : n.leaf &&
+            span > 42 &&
+            (n === selection || (navigationGroup === n.up && Math.abs(cam.i - n.mid) < 0.001))
+          ? 92
+          : (home ? 4 * (1 - ramp(0.37, 1.18, L - n.handoff)) - 0.75 * ramp(0.74, 1.2, L - n.handoff) : 0) +
+            (previous ? 0.25 : 0) +
+            (n.source ? 0.76 : n.added ? 0 : n.leaf ? 0 : 0.52) +
+            Math.log10(n.weight + 1) * 0.045 -
+            Math.abs(Math.log2(ratio)) * (n.leaf ? 0.53 : 1);
+      if (forced || home || score > -3.6) picks.push({ n, t, span, score, forced, home });
+    }
+    if (!open) return;
+    const alpha = opacity * open;
+    if (ring && n.kids.length > 1) connector(n, d, place(n.kids[0]), place(n.kids.at(-1)), alpha);
+    let prev = -Infinity;
+    for (const c of n.kids) {
+      // Dense polytomies can hold hundreds of tips in one pixel.
+      const mid = place(c);
+      if (mid - prev < 1.75 && !c.home && !emphasized?.has(c) && spanOf(c) < 1.5) continue;
+      prev = mid;
+      walk(c, d, alpha);
+    }
+  }
+  walk(life, Infinity, 1);
+  namedForks = [];
+  for (const p of junctions) {
+    const { n, x, y, span } = p;
+    const alpha = p.alpha * ramp(18, 47, span);
+    ctx.beginPath();
+    ctx.arc(x, y, clamp(Math.sqrt(span) * 0.31, 1.5, 3.5), 0, tau);
+    ctx.fillStyle = "#fbfaf5";
+    ctx.globalAlpha = alpha;
+    ctx.fill();
+    stroke(n, 1.4, alpha);
+    if (span > 47) namedForks.push(p);
   }
   ctx.globalAlpha = 1;
-  // Open circles distinguish forks from photographs.
-  if (ring)
-    for (const p of junctions) {
-      const [x, y] = point(p.t, p.d);
-      if (x < 0 || x > w || y < 0 || y > h || p.span < (ring ? 22 : 16)) continue;
-      ctx.beginPath();
-      ctx.arc(x, y, clamp(Math.sqrt(p.span) * 0.34, 1.6, ring ? 3.3 : 5.4), 0, tau);
-      ctx.fillStyle = "#fcfbf6";
-      ctx.fill();
-      draw(p.n, ring ? 1.25 : 1.8);
-    }
-  ctx.globalAlpha = 1;
-  const picks = [],
-    rects = [];
-  const atHome = 1 - ramp(0.02, 0.95, L);
-  const size0 = dot * atHome + (ring ? 74 : 66) * (1 - atHome);
-  const size = Math.min(size0, small ? 55 : 102);
-  const margin = ring ? size + 14 : size + 10;
-  pick.sort((a, b) => b.score - a.score || a.t - b.t);
-  for (let p of pick) {
-    if (L < 0.075 && !p.home && !p.forced) continue;
-    const { n, t, span } = p;
+  // Rank visible subtrees at their projected size. Stable incumbent labels
+  // have a small lead to prevent oscillation at near ties.
+  picks.sort((a, b) => b.score - a.score || a.t - b.t);
+
+  const collides = (b, gap = 5) =>
+    boxes.some(
+      (c) => c.l < b.r + gap && b.l < c.r + gap && c.top < b.bottom + gap && b.top < c.bottom + gap,
+    );
+  for (const p of picks) {
+    const { n, t, span, forced, home } = p;
+    const atHome = home && L - n.handoff < 1.23;
+    const [x, y0] = point(t);
+    const y = forced && !ring ? clamp(y0, size / 2 + 7, h - size / 2 - 7) : y0;
+    if (!forced && (x < -size / 2 || x > w + size / 2 || y < -size / 2 || y > h + size / 2)) continue;
+    const alpha = forced
+      ? 1
+      : atHome
+        ? 1 - ramp(0.8, 1.4, L - n.handoff) * ramp(goal * 1.36, goal * 2.26, span)
+        : ramp(0.2, 0.68, L);
+    if (alpha < 0.01) continue;
+    const angle = heading + (t - focus) / radius;
+    const vertical = ring && Math.abs(Math.cos(angle)) < 0.67;
+    const stack = ring && h >= 280 && (small || (!atHome && vertical));
+    const below = y > oy;
+    const left = ring && x < ox && !stack;
+    const s = Math.min(size, small ? 52 : 100);
+    const gap = s * 0.5 + (small ? 7 : 11);
+    const space = stack
+      ? Math.min(w * 0.28, small ? 108 : clamp(span * 0.915, 99, 154))
+      : Math.min(small ? 208 : 275, (left ? x : w - x) - gap - (small ? 6 : 12));
+    let fs = small ? (stack ? 14 : 17) : stack ? 17 : clamp(s * 0.36, 17, 24);
+    if (space < 50 && !forced) continue;
+    const width = Math.max(38, Math.floor(space));
+    const key = label(n);
+    const chars = key.length;
+    if (stack && chars > 12)
+      fs = Math.min(fs, Math.max(14, width / (Math.max(...key.split(" ").map((x) => x.length)) * 0.46)));
+    if (!stack && chars > width / (fs * 0.49))
+      fs = Math.max(small ? 14 : 17, Math.min(fs, width / (chars * 0.47)));
+    const desired = Math.max(chars * fs * 0.49 + 8, line(n).length * (small ? 6.5 : 7.25) + 8);
+    const tw = Math.min(width, Math.ceil(desired));
+    const tall =
+      (chars * fs * 0.48 > width ? 2.1 : 1.1) * fs +
+      (line(n) ? (stack && line(n).length * 6 > width ? 31 : 20) : 0);
+    const lift =
+      vertical && !stack ? Math.sign(y - oy) * size * (Math.abs(Math.cos(angle)) < 0.32 ? 0.34 : 0.035) : 0;
+    const cap = Math.max(s * 0.5, tall * 0.5);
+    let box = {
+      l: stack ? x - tw * 0.5 : left ? x - gap - tw : x - s * 0.5,
+      r: stack ? x + tw * 0.5 : left ? x + s * 0.5 : x + gap + tw,
+      top: y - (stack && !below ? gap + tall : stack ? s * 0.5 : cap),
+      bottom: y + (stack && below ? gap + tall : stack ? s * 0.5 : cap),
+    };
     if (
-      !p.forced &&
-      picks.some(
+      !forced &&
+      !atHome &&
+      n !== selection &&
+      (box.top < -8 || box.bottom > h + 8 || box.l < -4 || box.r > w + 4 || collides(box))
+    )
+      continue;
+    if (
+      !forced &&
+      layout.some(
         (b) =>
-          screenGap(b.t, t) < margin * (p.home && b.home ? 0.63 : 1) ||
+          screenGap(b.t, t) < (s + 12) * (atHome && b.home ? 0.65 : 1) ||
           contains(n, b.n) ||
           contains(b.n, n),
       )
     )
       continue;
-    let [x, y] = point(t);
-    if (!ring && p.forced) y = clamp(y, size / 2 + 8, h - size / 2 - 8);
-    let dir = ring && x < ox ? -1 : 1;
-    const a = cam.a + (t - focus) / radius;
-    const side = ring && Math.abs(Math.cos(a)) < 0.52;
-    let width = small ? Math.min(166, w * 0.42) : clamp(w * 0.16, 160, 268);
-    const fs = clamp(size * 0.345, 16, ring ? 24 : 23);
-    const tw = Math.min(width, Math.max(90, title(n).length * fs * 0.52 + 16));
-    const tall = title(n).length * fs * 0.47 > width ? fs * 2 + 22 : fs + 23;
-    const shift = size / 2 + 11;
-    let b = { x, y, dir, width, size, fs, ...p };
-    if (ring && (small || (side && detail > 0.24))) {
-      // Compact circle on phones uses labels above or below the portrait.
-      width = b.width = Math.min(
-        small ? 102 : n.leaf && span >= 88 ? Math.max(84, span * 0.87) : 171,
-        w * 0.29,
-      );
-      b.fs = small ? 14 : n.leaf && span >= 88 ? 16 : 19;
-      b.stack = true;
-      b.below = y > oy;
-    }
-    if (ring && !small && !b.stack) {
-      width = b.width = Math.min(width, Math.max(90, dir > 0 ? w - x - shift - 10 : x - shift - 10));
-    }
-    const l = b.stack ? x - width / 2 : dir === 1 ? x - size / 2 : x - shift - tw;
-    const r = b.stack ? x + width / 2 : dir === 1 ? x + shift + tw : x + size / 2;
-    const top = y - (b.stack ? size : Math.max(tall, size)) / 2 - (b.stack && !b.below ? 31 : 0);
-    const bottom = y + (b.stack ? size : Math.max(tall, size)) / 2 + (b.stack && b.below ? 31 : 0);
-    if (r < 0 || l > w || bottom < 0 || top > h) continue;
-    if (ring && L > 0.42 && n !== selection && !p.forced && (!p.home || L > 0.8)) {
-      const hgap = b.stack
-        ? size / 2 + (title(n).length * b.fs * 0.49 > width ? 52 : 31)
-        : Math.max(size / 2, tall / 2) + 4;
-      if (y < hgap || y > h - hgap || l < 3 || r > w - 3) continue;
-    }
-    if (
-      !p.forced &&
-      L > 0.55 &&
-      (x < size * 0.36 || x > w - size * 0.36 || y < size * 0.36 || y > h - size * 0.36)
-    )
-      continue;
-    if (
-      !p.forced &&
-      !(p.home && L < 0.6) &&
-      rects.some((c) => c.l < r + 4 && l < c.r + 4 && c.top < bottom + 4 && top < c.bottom + 4)
-    )
-      continue;
-    let enter = p.home || p.forced ? 1 : ramp(0.1, 0.56, L);
-    if (L > 0.55 && !p.forced)
-      enter *= ramp(0, Math.min(17, size * 0.36), Math.min(x, y, w - x, h - y) - size * 0.35);
-    b.dy = ring && side && !b.stack ? Math.sign(y - oy) * size * 0.335 : 0;
-    if (enter < 0.01) continue;
-    b.alpha = enter * (highlight && !p.forced ? 0.36 : 1);
-    rects.push({ l, r, top, bottom });
-    picks.push(b);
+    const boundary = Math.min(box.l + 12, w - box.r + 12, box.top + 12, h - box.bottom + 12);
+    const fade = atHome || forced || n === selection ? 1 : ramp(4, 29, boundary);
+    if (fade < 0.035) continue;
+    const entry = {
+      ...p,
+      x,
+      y,
+      left,
+      stack,
+      below,
+      size: s,
+      width,
+      fs,
+      lift,
+      alpha: alpha * fade * (highlight && !forced ? 0.34 : 1),
+    };
+    layout.push(entry);
+    boxes.push(box);
   }
-  // Thin arcs tie the photographs to the clades they represent.
-  if (ring)
-    for (let b of picks) {
-      const { n, t, span, size, alpha } = b;
-      const r = Math.max(1, radius - size / 2 - 7);
-      const sweep = Math.min(span * 0.46, slot * 0.55) / radius;
-      const a = cam.a + (t - focus) / radius;
-      ctx.beginPath();
-      ctx.arc(ox, oy, r, a - sweep, a + sweep);
-      draw(n, 3, alpha);
-    }
-  ctx.globalAlpha = 1;
-  // At specimen scale every visible, well-separated terminal gets a
-  // portrait, even where the name would extend beyond the window.
-  if (ring && L > 1 && !highlight) {
-    for (const p of pick) {
-      if (!p.n.leaf || p.span < 64 || picks.some((b) => screenGap(b.t, p.t) < size * 0.96)) continue;
-      const [x, y] = point(p.t);
-      const s = Math.min(size, p.span * 0.78);
-      if (x < s / 2 || x > w - s / 2 || y < s / 2 || y > h - s / 2) continue;
-      if (
-        rects.some((r) => x + s / 2 > r.l && x - s / 2 < r.r && y + s / 2 > r.top && y - s / 2 < r.bottom)
-      )
-        continue;
-      picks.push({
+  // At tip scale, keep the portrait even if its caption won't fit.
+  if (ring && !highlight && L > 0.9) {
+    for (const p of picks) {
+      if (!p.n.leaf || p.span < 60 || layout.some((b) => screenGap(b.t, p.t) < size * 0.96)) continue;
+      const [x, y] = point(p.t),
+        s = Math.min(size, p.span * 0.75),
+        r = s / 2;
+      if (x < r || x > w - r || y < r || y > h - r) continue;
+      const box = { l: x - r, r: x + r, top: y - r, bottom: y + r };
+      if (collides(box)) continue;
+      layout.push({
         ...p,
         x,
         y,
-        dir: 1,
-        width: 1,
         size: s,
+        width: 1,
         fs: 16,
-        alpha: ramp(64, 88, p.span),
+        alpha: ramp(60, 91, p.span),
         mini: true,
-        dy: 0,
+        lift: 0,
       });
+      boxes.push(box);
     }
   }
-  syncPins(picks, sync);
-  const flabels = [];
-  namedForks = [];
-  if (ring) {
-    const ranked = junctions.filter((p) => p.n !== life && p.span > 68).sort((a, b) => b.span - a.span);
-    for (const p of ranked) {
-      const [x, y] = point(p.t, p.d);
-      if (x < 9 || x > w - 9 || y < 9 || y > h - 9) continue;
-      namedForks.push({ x, y, n: p.n });
-      if (L < 1.35 || flabels.length >= 7 || p.span < 180 || picks.some((v) => v.n === p.n)) continue;
-      const text = title(p.n);
-      ctx.font = '16px "EB Garamond",serif';
-      const width = ctx.measureText(text).width + 13;
-      const l = x - width / 2,
-        r = l + width,
-        top = y - 31,
-        bottom = top + 22;
-      if (l < 12 || r > w - 12 || top < 14 || bottom > h - 12) continue;
-      if (rects.some((c) => c.l < r + 22 && l < c.r + 22 && c.top < bottom + 24 && top < c.bottom + 24))
-        continue;
+  // Narrow arcs mark the extent of a representative portrait on the rim.
+  if (ring)
+    for (const p of layout) {
+      const sweep = Math.min(p.span * 0.46, slot * 0.55) / radius;
+      const a = heading + (p.t - focus) / radius;
+      ctx.beginPath();
+      ctx.arc(ox, oy, Math.max(1, radius - p.size / 2 - 6), a - sweep, a + sweep);
+      stroke(p.n, 2.8, p.alpha);
+    }
+  ctx.globalAlpha = 1;
+  syncPins(layout, sync);
+  if (!ring) drawStraight(layout, junctions, sync, stroke);
+  junctions.sort((a, b) => b.span - a.span);
+  const font = small ? 14 : 17;
+  ctx.font = "500 " + font + 'px "EB Garamond",serif';
+  for (const p of junctions) {
+    if (labels.length >= (small ? 2 : 7)) break;
+    const { n, x, y, span } = p;
+    if (
+      span < (ring ? 143 : 55) ||
+      (ring && L < 0.7) ||
+      (!ring && p.alpha < 0.72) ||
+      layout.some((e) => e.n === n) ||
+      (highlight && !routeColour(n))
+    )
+      continue;
+    const text = label(n);
+    const width = Math.ceil(ctx.measureText(text).width) + 17;
+    const l = ring ? x - width / 2 : Math.max(7, Math.min(x - width / 2, graph - width - 21));
+    if (l < 7 || l + width > w - 7 || (!ring && l + width > graph - 4)) continue;
+    for (const top of [y - 33, y + 10]) {
+      const box = { l, r: l + width, top, bottom: top + 23 };
+      if (top < 5 || top + 23 > h - 5 || collides(box, 12)) continue;
       if (
-        junctions.some((q) => {
-          if (q === p || q.span < 35) return false;
-          const [u, v] = point(q.t, q.d);
-          return u > l - 4 && u < r + 4 && v > top - 5 && v < bottom + 6;
-        })
+        junctions.some(
+          (q) => q !== p && q.x > l - 5 && q.x < l + width + 5 && q.y > top - 5 && q.y < top + 28,
+        )
       )
         continue;
-      rects.push({ l, r, top, bottom });
-      flabels.push({ n: p.n, x: l, y: top, text, width });
+      boxes.push(box);
+      labels.push({ n, x: l, y: top, width, alpha: p.alpha });
+      break;
     }
   }
-
-  if (!ring) {
-    straight(picks, flabels, sync);
-  } else if (ox > 0 && ox < w && oy > 0 && oy < h && radius < r0 * 2.2)
-    flabels.push({ n: life, x: ox - rmin, y: oy - rmin, width: rmin * 2, text: "Life", root: true });
-  syncForks(flabels, sync);
-  scope = navigationGroup && flight && cam === flight ? navigationGroup : getScope();
+  if (ring && ox > 0 && ox < w && oy > 0 && oy < h && radius < r0 * 1.92)
+    labels.push({
+      n: life,
+      x: ox - rootHole,
+      y: oy - rootHole,
+      width: rootHole * 2,
+      root: true,
+      alpha: 1 - ramp(1.32, 1.92, radius / r0),
+    });
+  syncForks(labels, sync);
+  scope = getScope();
   updateBar();
 }
+
+// A portrait is drawn once, at a fixed resolution. Moving the tree only
+// changes a compositor transform; no photographs are decoded in render().
+function paintPortrait(entry, n) {
+  const cell = n.leaf ? getPreview(n) : plateIds[n.id] ? getMosaic(n) : getGroupSheet(n);
+  if (!cell) return false;
+  const { img, x, y, s } = cell;
+  const w = img.naturalWidth,
+    h = img.naturalHeight;
+  const style = entry.crop.style;
+  style.backgroundImage = "url('" + img.src + "')";
+  style.backgroundSize = (w * 100) / s + "% " + (h * 100) / s + "%";
+  style.backgroundPosition = (x * 100) / (w - s) + "% " + (y * 100) / (h - s) + "%";
+  return true;
+}
+function previewReady() {
+  for (const [n, p] of active) {
+    if (!p.loaded && paintPortrait(p, n)) {
+      p.loaded = true;
+      p.crop.classList.add("ready");
+    }
+  }
+}
+const leaving = new Map();
+function marker(n) {
+  const el = document.createElement("div");
+  el.className = "marker";
+  const info = [label(n), line(n)].filter(Boolean).join(", ");
+  const pin = document.createElement("button");
+  pin.dataset.id = n.id;
+  pin.className = n.leaf ? "pin" : "pin group";
+  pin.setAttribute("aria-label", (n.leaf ? "Read about " : "Explore ") + info);
+  pin.title = n.leaf ? info : "Explore " + label(n) + " · " + fmt(n.size) + " species";
+  pin.innerHTML = '<span class="roundpic"><span class="crop" aria-hidden="true"></span></span>';
+  if (!n.leaf)
+    pin.insertAdjacentHTML(
+      "beforeend",
+      '<span class="explore" aria-hidden="true">' + icon("plus") + "</span>",
+    );
+  const cap = document.createElement("button");
+  cap.className = "caption";
+  cap.dataset.id = n.id;
+  cap.setAttribute("aria-label", "Read about " + info);
+  cap.title = "Read about " + info;
+  if (n.leaf) cap.tabIndex = -1;
+  cap.innerHTML = "<b>" + scientific(n) + "</b>" + (line(n) ? "<small>" + esc(line(n)) + "</small>" : "");
+  el.append(pin, cap);
+  const crop = pin.querySelector(".crop");
+  const entry = { el: pin, wrap: el, cap, crop };
+  entry.loaded = paintPortrait(entry, n);
+  if (entry.loaded) crop.classList.add("ready");
+  else
+    setTimeout(function fallback() {
+      // A missing sheet must not strand a visible portrait. Ask for the
+      // original only if the visitor has stopped on this particular branch.
+      if (entry.loaded || active.get(n) !== entry) return;
+      if (flight || pointers.size) {
+        setTimeout(fallback, 900);
+        return;
+      }
+      picture(crop, n);
+      crop.classList.add("ready");
+      entry.loaded = true;
+    }, 2600);
+  $("pins").append(el);
+  return entry;
+}
+function translate(p, x, y) {
+  if (!flight && !pointers.size) {
+    x = Math.round(x);
+    y = Math.round(y);
+  }
+  p.wrap.style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0)";
+}
 function syncPins(list, sync) {
+  const instant = sync || reduced.matches;
   for (const p of active.values()) p.live = false;
   for (const b of list) {
-    const { n, x, y, size, dir, width, fs, alpha } = b;
-    let entry = active.get(n);
-    if (!entry) {
-      const el = document.createElement("button");
-      el.className = "pin";
-      el.dataset.id = n.id;
-      el.innerHTML =
-        '<span class="roundpic"></span><span class="caption"><b>' +
-        esc(label(n)) +
-        "</b><small>" +
-        esc(line(n)) +
-        "</small></span>";
-      if (flight && (n.added || n.inat)) {
-        const timer = setTimeout(() => {
-          if (el.isConnected) picture(el.firstChild, n);
-        }, 65);
-      } else picture(el.firstChild, n);
-      el.style.setProperty("--tone", n.colour);
-      $("pins").append(el);
-      entry = { el };
-      active.set(n, entry);
+    const { x, y, size, n, width, fs, alpha, stack, left, below } = b;
+    let p = active.get(n);
+    if (!p) {
+      p = leaving.get(n);
+      if (p) {
+        leaving.delete(n);
+        p.wrap.inert = false;
+        p.fade?.cancel();
+      } else {
+        p = marker(n);
+        if (!instant)
+          p.wrap.animate([{ opacity: 0 }, { opacity: alpha }], { duration: 130, easing: "ease-out" });
+      }
+      active.set(n, p);
     }
-    const el = entry.el;
-    entry.live = true;
-    el.className =
-      "pin" +
+    p.t = b.t;
+    p.live = true;
+    const dia = +size.toFixed(1),
+      tone = routeColour(n) || n.colour;
+    const cls =
+      "marker" +
+      (left ? " left" : "") +
+      (stack ? " stack" : "") +
+      (below ? " below" : "") +
       (b.mini ? " thumbnail" : "") +
-      (b.forced ? " traced" : "") +
-      (dir < 0 ? " left" : "") +
-      (b.stack ? " stack" : "") +
-      (b.below ? " below" : "") +
       (n === selection ? " selected" : "");
-    el.dataset.trace = b.forced ? (n === highlight[0] ? "A" : "B") : "";
-    el.style.cssText =
-      "--lift:" +
-      b.dy +
-      "px;--tone:" +
-      (routeColour(n) || n.colour) +
-      ";--dia:" +
-      size +
-      "px;--fs:" +
-      fs +
-      "px;--space:" +
+    const key =
+      cls +
+      tone +
+      dia +
+      " " +
+      Math.round(fs) +
+      " " +
       width +
-      "px;transform:translate(" +
-      (x - size / 2) +
-      "px," +
-      (y - size / 2) +
-      "px);opacity:" +
-      alpha;
-    entry.t = b.t;
-    if (!entry.placed && !sync && !reduced.matches)
-      el.animate([{ opacity: 0 }, { opacity: alpha }], { duration: 165, easing: "ease-out" });
-    entry.placed = true;
+      " " +
+      Math.round(b.lift) +
+      (b.forced ? "!" : "");
+    if (key !== p.key) {
+      if (!instant && p.key && (p.stack !== stack || p.left !== left || p.mini !== b.mini)) {
+        p.cap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
+      }
+      p.stack = stack;
+      p.left = left;
+      p.mini = b.mini;
+      p.key = key;
+      p.wrap.className = cls;
+      p.el.classList.toggle("traced", !!b.forced);
+      p.el.dataset.trace = b.forced ? (n === highlight[0] ? "A" : "B") : "";
+      Object.assign(p.wrap.style, { width: dia + "px", height: dia + "px" });
+      p.wrap.style.setProperty("--tone", tone);
+      p.wrap.style.setProperty("--space", width + "px");
+      p.wrap.style.setProperty("--fs", Math.round(fs) + "px");
+      p.wrap.style.setProperty("--lift", Math.round(b.lift) + "px");
+    }
+    p.size = dia;
+    if (p.alpha !== alpha) {
+      p.wrap.style.opacity = alpha;
+      p.alpha = alpha;
+    }
+    translate(p, x - dia / 2, y - dia / 2);
   }
   for (const [n, p] of active)
     if (!p.live) {
       active.delete(n);
-      if (sync || reduced.matches) p.el.remove();
-      else {
-        p.el.style.pointerEvents = "none";
-        p.el
-          .animate([{ opacity: p.el.style.opacity }, { opacity: 0 }], { duration: 110, fill: "forwards" })
-          .finished.then(() => p.el.remove())
-          .catch(() => p.el.remove());
+      if (instant) {
+        p.wrap.remove();
+        continue;
       }
+      // Retiring labels travel on the same moving branch as their successors.
+      leaving.set(n, p);
+      p.wrap.inert = true;
+      p.fade = p.wrap.animate([{ opacity: p.alpha }, { opacity: 0 }], {
+        duration: 92,
+        fill: "forwards",
+        easing: "ease-out",
+      });
+      p.fade.onfinish = () => {
+        if (leaving.get(n) === p) {
+          leaving.delete(n);
+          p.wrap.remove();
+        }
+      };
     }
+  for (const [n, p] of leaving) {
+    if (instant) {
+      p.wrap.remove();
+      leaving.delete(n);
+      continue;
+    }
+    const [x, y] = point(place(n));
+    translate(p, x - p.size / 2, y - p.size / 2);
+  }
 }
 function syncForks(list, sync) {
-  const needed = new Set(list.map((b) => b.n));
-  for (let [n, el] of forks)
-    if (!needed.has(n)) {
+  for (const [n, el] of forks)
+    if (!list.some((p) => p.n === n)) {
       el.remove();
       forks.delete(n);
     }
-  for (const { n, x, y, width, text, root } of list) {
+  for (const { n, x, y, width, root, alpha } of list) {
     let el = forks.get(n);
+    if (el && el.classList.contains("hub") !== !!root) {
+      el.remove();
+      el = null;
+    }
     if (!el) {
       el = document.createElement("button");
       el.dataset.id = n.id;
-      el.textContent = text;
+      el.innerHTML = scientific(n);
+      el.className = root ? "hub" : "fork";
+      el.style.setProperty("--tone", n.colour);
+      el.title = "Read about " + label(n);
       $("forks").append(el);
       forks.set(n, el);
+      if (!sync && !reduced.matches) el.animate([{ opacity: 0 }, { opacity: alpha }], { duration: 135 });
     }
-    el.className = root ? "hub" : "fork";
-    el.style.cssText =
-      "--tone:" +
-      n.colour +
-      ";transform:translate(" +
-      x +
-      "px," +
-      y +
-      "px);width:" +
-      width +
-      "px;" +
-      (root ? "height:" + width + "px;" : "");
+    el.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+    el.style.width = width + "px";
+    el.style.opacity = alpha;
+    if (root) el.style.height = width + "px";
   }
 }
 
-// Prune the straight tree at the labels that fit on this screen. A fork
-// is the actual smallest shared group of its descendants. Unary paths
-// stay available in Full lineage without producing extra bends.
-let lastForks = new Map(),
-  settle = 0,
-  drawAt = 0;
-function straight(picks, labels, sync) {
-  const previous = lastForks;
-  lastForks = new Map();
-  const stamp = performance.now(),
-    dt = Math.min(65, Math.max(6, stamp - drawAt));
-  drawAt = stamp;
-  const blend = sync || reduced.matches ? 1 : 1 - Math.exp(-dt / 48);
+// A fork is the shared node of its child branches. Rather than reallocating
+// columns when a new taxon appears, let the new split acquire width smoothly.
+// Branches stay attached to their projected tips during both zoom and pan.
+const straightPaths = new Map();
+let progression = 0,
+  paintTick = 0;
+function drawStraight(layout, junctions, sync, stroke) {
+  const now = performance.now();
+  const dt = sync || reduced.matches ? 1 : clamp((now - paintTick) / 155, 0.001, 0.28);
+  paintTick = now;
+  if (sync) straightPaths.clear();
   let moving = false;
-  if (!picks.length) return;
-  const rows = picks.slice().sort((a, b) => a.n.lo - b.n.lo);
-  function build(list) {
-    if (list.length === 1) return { ...list[0], kids: [], depth: 0 };
-    const n = list.map((p) => p.n).reduce(shared);
-    const bins = new Map();
-    for (const item of list) {
-      let k = item.n;
-      while (k.up && k.up !== n) k = k.up;
-      if (!bins.has(k)) bins.set(k, []);
-      bins.get(k).push(item);
+  for (const p of straightPaths.values()) p.show = false;
+  for (const p of layout) {
+    const entry = straightPaths.get(p.n) || { f: 0 };
+    entry.show = true;
+    entry.y = p.y;
+    entry.n = p.n;
+    entry.forced = p.forced;
+    straightPaths.set(p.n, entry);
+  }
+  // Collect the paths in a small subtree. Fading ancestors can have
+  // emerging children, so we must retain both ends during a handover.
+  const branches = new Map();
+  function insert(n) {
+    let item = branches.get(n);
+    if (item) return item;
+    item = { n, children: [] };
+    branches.set(n, item);
+    if (n.up) insert(n.up).children.push(item);
+    return item;
+  }
+  for (const [n, p] of straightPaths) {
+    p.f = clamp(p.f + (p.show ? dt : -dt * 1.45), 0, 1);
+    if (!p.f) {
+      straightPaths.delete(n);
+      continue;
     }
-    const kids = [...bins.values()].map(build);
+    if (!p.show) p.y = oy + place(n);
+    if (p.f < 1 || !p.show) moving = true;
+    if (p.y < -h || p.y > 2 * h) continue;
+    insert(n).tip = p;
+  }
+  if (moving && !progression)
+    progression = requestAnimationFrame(() => {
+      progression = 0;
+      if (!circle && !flight) render();
+    });
+  if (!branches.size || !layout.length) return;
+  function fold(item) {
+    const { n, tip } = item;
+    const kids = item.children.map(fold).sort((a, b) => a.n.lo - b.n.lo);
+    const leaf = tip ? ease(tip.f) : 0;
+    if (!kids.length) return { n, kids, y: tip.y, strength: leaf, depth: 0 };
+    if (kids.length === 1 && !tip) return kids[0];
+    let strongest = 0,
+      second = 0,
+      depth = 0;
+    for (let k of kids) {
+      if (k.strength > strongest) {
+        second = strongest;
+        strongest = k.strength;
+      } else second = Math.max(second, k.strength);
+      depth = Math.max(depth, k.depth);
+    }
+    let first = kids[0].y,
+      last = kids.at(-1).y;
+    for (let j = 0; j < kids.length; j++) {
+      const a = kids[j],
+        b = kids[kids.length - j - 1];
+      last += (a.y - last) * (a.strength / strongest);
+      first += (b.y - first) * (b.strength / strongest);
+    }
+    const y = (first + last) / 2;
     return {
       n,
       kids,
-      y: (kids[0].y + kids.at(-1).y) / 2,
-      depth: 1 + Math.max(...kids.map((p) => p.depth)),
+      y: leaf ? y + (tip.y - y) * leaf : y,
+      strength: Math.max(leaf, strongest),
+      depth: depth + second,
+      open: second,
+      tip,
     };
   }
-  const tree = build(rows),
-    nodes = [];
-  const width = graph + ox - rows[0].size * 0.7;
-  const spread = (width - ox) / Math.max(1, tree.depth);
+  const root = fold(branches.get(life));
+  const right = ox + graph - layout[0].size / 2;
+  const step = (right - ox) / Math.max(1, root.depth);
   function draw(p, level) {
-    p.x = p.kids.length ? ox + (tree.depth - p.depth) * spread : graph + ox;
-    if (p.kids.length) {
-      const prev = previous.get(p.n);
-      if (prev && blend < 1) {
-        const dx = p.x - prev.x,
-          dy = p.y - prev.y;
-        if (Math.abs(dx) + Math.abs(dy) > 0.45) {
-          p.x = prev.x + dx * blend;
-          p.y = prev.y + dy * blend;
-          moving = true;
-        }
-      }
-      lastForks.set(p.n, p);
-    }
+    const x = right - p.depth * step;
+    if (!p.kids.length) return;
     for (const k of p.kids) {
-      draw(k, level + 1);
-      const bend = Math.min((k.x - p.x) * 0.49, spread * 0.9);
+      const u = right - k.depth * step;
+      const bend = Math.min((u - x) * 0.48, step * 0.79);
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.bezierCurveTo(p.x + bend, p.y, p.x + bend * 0.74, k.y, p.x + bend * 2, k.y);
-      ctx.lineTo(k.x, k.y);
-      ctx.lineWidth = clamp(3.7 - level * 0.17, 2.1, 3.7);
-      ctx.strokeStyle = routeColour(k.n) || k.n.colour;
-      const tint = hovered || selection;
-      ctx.globalAlpha = tint && contains(tint, k.n) ? 1 : tint && !contains(k.n, tint) ? 0.36 : 0.93;
-      if (highlight) {
-        ctx.globalAlpha = routeColour(k.n) ? 1 : 0.2;
-        if (routeColour(k.n)) ctx.lineWidth = 4;
-      }
-      ctx.stroke();
-      ctx.globalAlpha = 1;
+      ctx.moveTo(x, p.y);
+      ctx.bezierCurveTo(x + bend, p.y, x + bend * 0.75, k.y, x + 2 * bend, k.y);
+      ctx.lineTo(u, k.y);
+      stroke(k.n, clamp(3.65 - level * 0.17, 2.05, 3.65), k.strength);
+      draw(k, level + 1);
     }
-    if (p.kids.length) {
-      nodes.push(p);
-    }
-  }
-  draw(tree, 0);
-  if (moving && !settle)
-    settle = requestAnimationFrame(() => {
-      settle = 0;
-      if (!circle && !flight) render();
-    });
-  for (const p of nodes) {
-    namedForks.push({ x: p.x, y: p.y, n: p.n });
+    if (p.open < 0.02) return;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, w < 650 ? 4 : 5.8, 0, tau);
-    ctx.fillStyle = "#fcfbf5";
+    ctx.arc(x, p.y, (w < 720 ? 3.6 : 5) * p.open, 0, tau);
+    ctx.fillStyle = "#fbfaf5";
+    ctx.globalAlpha = p.open;
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = routeColour(p.n) || p.n.colour;
-    ctx.stroke();
+    stroke(p.n, 1.85, p.open);
+    if (p.y < 3 || p.y > h - 3) return;
+    const node = { n: p.n, x, y: p.y, alpha: p.open, span: p.depth * 130 };
+    namedForks.push(node);
+    junctions.push(node);
   }
-  const boxes = [];
-  ctx.font = (w < 720 ? "14" : "17") + 'px "EB Garamond",serif';
-  const collision = (a, b) => a.l < b.r + 5 && a.r + 5 > b.l && a.t < b.b + 3 && a.b + 3 > b.t;
-  for (const p of nodes.reverse()) {
-    if (highlight && !routeColour(p.n)) continue;
-    if (w < 720 && p !== tree) continue;
-    const text = p.n === life ? "Life" : title(p.n);
-    let width = Math.ceil(ctx.measureText(text).width) + 12;
-    if (width > graph - 22) continue;
-    let x = clamp(p.x - width + 10, 4, graph - width - 24);
-    for (const y of p === tree && w > 720 ? [p.y - 34, p.y + 11] : [p.y + 11, p.y - 34]) {
-      const box = { l: x, r: x + width, t: y, b: y + 23 };
-      if (
-        y < 2 ||
-        y + 23 > h - 2 ||
-        boxes.some((b) => collision(b, box)) ||
-        nodes.some((a) => a.x > x - 6 && a.x < x + width + 6 && a.y > y - 9 && a.y < y + 32)
-      )
-        continue;
-      boxes.push(box);
-      labels.push({ x, y, n: p.n, text, width });
-      break;
-    }
-  }
+  draw(root, 0);
+  ctx.globalAlpha = 1;
 }

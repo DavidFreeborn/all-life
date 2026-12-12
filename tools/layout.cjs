@@ -30,8 +30,8 @@ const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/i
     assert(pinch > 0.9);
     await p.locator("#whole").tap();
     await p.waitForFunction(() => !flight);
-    await p.locator(".pin[data-id=birds]").tap();
-    assert.equal(await p.locator("#notes h2").innerText(), "Birds");
+    await p.locator(".caption[data-id=birds]").tap();
+    assert.equal(await p.locator("#notes h2").innerText(), "Aves");
     await p.locator("#notes .close").tap();
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.locator("#more").tap();

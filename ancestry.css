@@ -1,0 +1,279 @@
+/* Relatives sampled from successively wider forks. */
+.kin-head,
+.kin-group,
+.kin-row,
+.kin-stats,
+.kin-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kin-head,
+.kin-group,
+.kin-picker {
+  justify-content: space-between;
+}
+.kin-head {
+  margin-top: 16px;
+}
+#notes .kin-head h3 {
+  margin: 0;
+}
+.kin-open,
+.kin-more,
+.kin-compare {
+  color: var(--green);
+  flex: none;
+}
+.kin-open,
+.kin-compare {
+  padding: 8px;
+}
+.kin-open svg,
+.kin-more svg,
+.kin-group svg {
+  width: 14px;
+  height: 14px;
+}
+.kin-more {
+  margin-top: 10px;
+  width: 100%;
+}
+.kin-intro {
+  color: var(--mute);
+  font: 14px/1.4 var(--sans);
+  margin-block: 7px 12px;
+}
+.kin-example {
+  border-top: 1px solid var(--line);
+}
+.kin-group {
+  color: var(--green);
+  width: 100%;
+  border: none;
+  padding: 10px 2px 4px;
+  text-align: left;
+}
+.kin-group span:first-child {
+  overflow-wrap: anywhere;
+}
+.kin-group span + span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.kin-row {
+  border-bottom: 1px solid var(--line);
+}
+.kin-example .kin-row,
+.kin-row .entry {
+  border: none;
+}
+.kin-row .entry {
+  flex: 1;
+  gap: 10px;
+  padding-block: 7px 11px;
+}
+.kin-row .entry svg {
+  display: none;
+}
+.kin-row .mini,
+.kin-children .mini {
+  width: 45px;
+  height: 45px;
+}
+.kin-compare {
+  width: 40px;
+  height: 40px;
+}
+#notes .kin-row .ordinary,
+#notes .kin-children .ordinary {
+  font-size: 14px;
+  margin-top: 3px;
+}
+
+/* The viewport stays fixed as visitors move between paths and branches. */
+#modal.pedigree {
+  width: min(570px, 94vw);
+  height: min(750px, 92dvh);
+}
+.pedigree #body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 15px clamp(14px, 3vw, 24px);
+}
+.route-subject {
+  overflow-wrap: anywhere;
+  margin-bottom: 15px;
+}
+.route-subject b {
+  font: 500 23px/1.15 var(--serif);
+}
+.route-switch {
+  display: flex;
+  flex: none;
+}
+.route-switch button {
+  flex: 1;
+  border-radius: 0;
+  padding: 10px 4px;
+}
+.route-switch button[aria-pressed="true"]:hover {
+  background: var(--green);
+}
+.route-switch button + button {
+  margin-left: -1px;
+}
+.route-switch button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+#route-detail {
+  flex: 1;
+  margin-top: 14px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+#route-detail p {
+  color: var(--mute);
+  font: 14px/1.45 var(--sans);
+  margin-bottom: 12px;
+}
+#route-detail.show-kin {
+  display: flex;
+  flex-direction: column;
+  scrollbar-gutter: auto;
+}
+.kin-picker {
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+}
+.kin-picker label,
+.kin-stats {
+  font: 14px var(--sans);
+  color: var(--mute);
+}
+.kin-picker select {
+  flex: 1 0 min(180px, 100%);
+  max-width: 100%;
+  padding: 8px 4px;
+}
+.kin-stats {
+  padding: 6px 0;
+  min-height: 50px;
+}
+.kin-stats > span {
+  flex: 1;
+}
+.kin-stats button {
+  padding: 7px;
+}
+.kin-results {
+  flex: 1;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+/* The same marked route is used in both lineage and comparison views. */
+.rank-route {
+  container-type: inline-size;
+  position: relative;
+  text-align: left;
+  margin-block: 8px;
+}
+.rank-route::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 6px;
+  width: 2px;
+  background: var(--route-tone);
+}
+.line-rung {
+  display: grid;
+  padding: 8px 2px;
+  margin-left: 20px;
+  width: calc(100% - 20px);
+  min-height: 44px;
+  gap: 10px;
+  grid-template-columns: 85px minmax(0, 1fr) 14px;
+  align-items: center;
+  position: relative;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.line-rung::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: -17px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--route-tone);
+}
+.line-rung:focus-visible,
+.kin-group:focus-visible {
+  outline-offset: -2px;
+}
+.line-rung svg {
+  width: 14px;
+  color: var(--green);
+}
+.line-name b {
+  display: block;
+  font: 500 19px/1.12 var(--serif);
+}
+.line-rank {
+  font: 500 13px var(--sans);
+  color: var(--mute);
+}
+.line-name .ordinary {
+  margin-top: 3px;
+  font: 14px/1.2 var(--sans);
+}
+@container (max-width: 390px) {
+  .line-rung {
+    grid-template-columns: minmax(0, 1fr) 14px;
+    gap: 3px;
+  }
+  .line-rank,
+  .line-name {
+    grid-column: 1;
+  }
+  .line-rung svg {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+@media (max-width: 420px) {
+  .route-switch button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 530px) {
+  .pedigree #body {
+    padding-block: 7px;
+  }
+  .pedigree .head {
+    padding-block: 5px;
+  }
+  .route-subject {
+    margin-bottom: 7px;
+  }
+  .route-switch button {
+    padding-block: 6px;
+  }
+  #route-detail {
+    margin-top: 7px;
+    min-height: 160px;
+  }
+}

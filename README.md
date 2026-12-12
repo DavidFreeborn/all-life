@@ -8,11 +8,15 @@ Follow the ancestry of living and extinct organisms and see where two lineages m
 
 ## Exploring
 
-Point at a portrait and scroll or pinch to see the groups within it. Drag along the edge of the circle or up and down the straight tree. Select a portrait for field notes. **Zoom into group** follows that branch. **Back** retraces your steps and **All life** restores the overview. The straight tree opens first on narrow screens. You can change layouts at the bottom of the page.
+Scroll over a branch or pinch to zoom. Select a mosaic marked **+** to follow that group. Select a name to read the notes without moving the tree. A single portrait opens the notes for one species. Select the photograph in the notes to see the full frame, creator and licence.
 
-**Browse** opens a photographic index. Choose **Extinct species** to see fossils, reconstructions and other records of extinct organisms. When you are looking at one branch, the scope selector lets you widen the search to all life.
+Drag along the rim of the circle or up and down the straight tree. **Back** retraces your steps and **All life** restores the overview. The straight tree opens first on narrow screens. Change layouts at the bottom of the page.
 
-**Compare** accepts two species chosen by name or on the tree. **Highlight in Tree view** traces their branches in blue and orange. The green junction marks their closest shared group. **Trace both lineages** shows the named groups along both paths and back to the root.
+**Browse** lets you filter the photographic index by branch and by living or extinct species. The Living filter includes all species without a recorded extinction here. Some records are incomplete, so this filter alone cannot establish whether a species survives.
+
+**Full lineage** shows the main taxonomic ranks first. **All branches** includes intermediate groups and unranked branches. **Relatives** counts each species at the nearest branch it shares with your selection. For example, a person and a bonobo meet at a closer fork than a person and a gorilla. The gorilla branch excludes the bonobos you have already seen.
+
+**Compare** accepts two species chosen by name or on the tree. **Highlight on tree** traces their branches in blue and orange. Green marks their common path. **Trace both lineages** shows the named groups along both paths and back to the root.
 
 Press / for search. Use the arrow keys and Enter to choose a result. With the tree in focus, use + and − to zoom, arrows to pan, Home for all life and Escape to close a panel. The **Guide** includes the sources and methods.
 
@@ -21,6 +25,8 @@ Press / for search. Use the arrow keys and Enter to choose a result. With the tr
 The tree contains **56,409 illustrated species** in **12,003 named groups**, including **65 species marked extinct**. Each species has its own local portrait. A mosaic shows several members of a group, photographed separately. The 250 original group compositions have individually selected species. Other group portraits draw on the species in their branches. A member of a group can also appear in another mosaic higher up the tree.
 
 The tree is a selection. It favours organisms that people have seen and photographed. The availability of an openly licensed image also affects which species appear. Search and comparison use this same illustrated collection. The [previous edition](https://github.com/DavidFreeborn/all-life/tree/bc056e5) and its reference index of 2,336,825 two-part names remain available in the repository. Names without pictures are excluded from the interactive edition. Counts refer to distinct scientific names. Synonyms can inflate them. Community identifications and published classifications can change.
+
+Scientific names come first, followed by English names where available. Genus and species names appear in italics. For nine forks without a formal name in this edition, two descendant names joined by a plus sign identify the branch where they meet. The shorthand follows the idea of a [minimum clade](https://www.phylonames.org/code/articles/9).
 
 The atlas finds the smallest shared group in the displayed hierarchy. Many species have only a taxonomic placement. The common ancestor of a pair can be more recent than the available classification resolves. A fork with several descendants leaves the order of their separation open. Branch lengths have no time scale. Selected forks have individually sourced age estimates or fossil bounds. An extinct relative appears as a tip, without any implication that it was a direct ancestor.
 
@@ -31,7 +37,9 @@ The [UsefulCharts tree by Matt Baker](https://usefulcharts.com/products/evolutio
 Open `index.html` in a modern browser or serve the repository as static files. GitHub Pages serves the root of `main`. All portraits and the tree work from a complete local copy. Opening a field entry requests a larger version of its image from the public iNaturalist collection. The preview remains in place if the larger version is unavailable.
 
 - `tree.txt`, `records.json` and `data.js` contain the original 455 species, 250 groups, editorial notes and image records.
-- `field.js` contains the additional 55,954 binomials, their placements, common names where available and source identifiers. `plates/` has 3,498 packets of up to 16 WebP previews, each carrying the photo identifier, credit and licence. Only the relevant packets load while you explore.
+- `field.js` contains the additional 55,954 binomials, their placements, common names where available and source identifiers. `plates/` has 3,498 packets of up to 16 WebP previews, each carrying the photo identifier, credit and licence. The gallery and field notes use these packets.
+- The tree uses smaller WebP sheets from `previews/`, `mosaics/` and `groupsheets/`. Each sheet contains nearby species or groups likely to appear together. The browser loads these as the tree expands and can fall back to the original image packets if a sheet fails to load.
+- `ranks.js` and `ancestry.js` provide rank labels, lineage and relatives. Intermediate taxonomic ranks can differ across classifications. A named group can have no assigned rank.
 - `species.js` builds one ordered tree, retaining named branching points. `map.js` draws branches and places photographs. `motion.js` handles the continuous zoom scale and pointer gestures. Each region expands until its species reach reading size. Branch lengths and sector widths convey neither time nor relative abundance. `app.js` handles navigation, notes and comparison.
 - `catalog.js` and `catalog/` retain the larger name index used during the build. The browser only uses the small manifest for the original species placements.
 
@@ -57,12 +65,17 @@ This release includes the public index and images. Changes to live sources can p
 3. Run `python tools/photos.py --rounds 10` for contributor-selected species images and observation counts, then `python tools/photos.py --check-placements`. The checks reject ambiguous matches and conflicts with known higher groups. Field placements follow Open Tree where finer classifications differ. The build groups [skippers with butterflies](https://pmc.ncbi.nlm.nih.gov/articles/PMC3267136/) and [seals, sea lions and walruses with pinnipeds](https://marinemammalscience.org/science-and-publications/list-marine-mammal-species-subspecies/).
 4. Run `node tools/portraits.cjs 52500` and `node tools/portraits.cjs 11000 1 --primary`. The original downloads overlapped as the sample grew. Availability and download order affect the final cut. The checked-in packets record the exact selection and credits. The local build uses public [iNaturalist Open Data](https://registry.opendata.aws/inaturalist-open-data/) images distributed under CC BY 4.0, CC BY-SA 4.0 or CC0 1.0.
 5. Run `python tools/field.py --publish` to write the local web assets. This command does not upload files.
+6. Run `python tools/ranks.py` to build the rank index. The original branches use the classifications listed in that script. Additional groups use their paths in Open Tree or the Paleobiology Database.
+7. Rebuild the map portraits with Node and Python with Pillow installed. Run `python tools/previews.py --build`, `python tools/mosaics.py --build` and `python tools/groupsheets.py --build` whenever the portraits, their framing or their order in the tree changes.
 
 ## Verification
 
 - Run `python tools/verify_portraits.py` with Pillow to check all image files, identifiers, credits, licence codes and decoded pixels. The audit cannot establish that every field identification is correct.
 - With Playwright and Chrome installed, run `node tools/check.cjs` for navigation, search, comparison and layout tests. Specify an optional deployed URL. The environment variables `ENGINE` and `EXE` select a different Playwright browser and executable.
 - Run `node tools/layout.cjs` for touch, zoom continuity and reduced-motion checks in Chrome.
+- Run `node tools/motion.cjs` to sample 150 successive wheel inputs in each layout at 1440 × 900. It checks uninterrupted scale changes, visible labels, motion of the target, reversal and requests for full image packets. Each timing series gives the sample count, median, 95th percentile and maximum in milliseconds. The render time measures JavaScript and canvas calls. The frame interval measures successive browser animation callbacks.
+- Run `node tools/check_ancestry.cjs` to check the branch ranges of every species and exercise the lineage and relatives controls. Set `CHANNEL=chrome` to use system Chrome.
+- Run the three portrait sheet scripts without `--build` to check each cell against its source and test uniqueness.
 - Run `python tools/verify_catalog.py` to audit the separate reference index.
 
 ## Image credits

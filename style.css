@@ -184,9 +184,17 @@ kbd {
   min-width: 0;
   flex: 1;
   overflow: hidden;
+  white-space: nowrap;
   padding-left: 10px;
   font: 14px var(--sans);
   color: var(--mute);
+}
+#trail span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#trail span:first-child {
+  flex-shrink: 0;
 }
 #trail button,
 .plain {
@@ -199,6 +207,9 @@ kbd {
   text-align: left;
 }
 #trail button {
+  text-decoration: none;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #9eb9ac;
   overflow: hidden;
   text-overflow: ellipsis;
   display: block;
@@ -231,7 +242,7 @@ kbd {
 #plot:active {
   cursor: grabbing;
 }
-canvas {
+#plot > canvas {
   position: absolute;
   width: 100%;
   height: 100%;
@@ -255,51 +266,96 @@ canvas {
   pointer-events: auto;
   overflow: visible;
 }
-.pin {
-  width: var(--dia);
-  height: var(--dia);
-  border: 0;
-  border-radius: 50%;
-  background: none;
+.marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  contain: layout style;
 }
-.pin:hover {
+.marker:hover,
+.marker:focus-within {
   z-index: 3;
 }
-.roundpic {
-  display: block;
+.marker[inert] {
+  pointer-events: none;
+}
+#pins .marker[inert] button {
+  pointer-events: none;
+}
+#pins button {
+  border: none;
+  background: none;
+}
+#pins .pin {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  border: 1.7px solid var(--tone, var(--green));
+}
+#pins .pin.group {
+  cursor: zoom-in;
+}
+.roundpic {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+  border: 1.5px solid var(--tone);
   padding: 2px;
   background: var(--white);
   overflow: hidden;
-  flex: none;
 }
-.roundpic > *,
-.mix {
+.roundpic .crop {
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  border-radius: 50%;
+}
+.roundpic .crop.ready {
+  opacity: 1;
+}
+.roundpic .crop > * {
   border-radius: inherit;
 }
-.pin:hover .roundpic,
-.pin.selected .roundpic {
+.explore {
+  display: grid;
+  place-items: center;
+  background: var(--tone);
+  color: white;
+  width: clamp(16px, 27%, 22px);
+  aspect-ratio: 1;
+  border: 1.5px solid var(--white);
+  border-radius: 50%;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+.explore svg {
+  width: 82%;
+  height: 82%;
+  stroke-width: 2.2;
+}
+.marker:hover .roundpic,
+.marker.selected .roundpic {
   outline: 2px solid var(--tone);
   outline-offset: 2px;
 }
-.pin:hover b,
-.pin.selected b {
+.marker:hover b,
+.marker.selected b {
   color: var(--tone);
 }
-.caption {
-  position: absolute;
+#pins .caption {
+  display: block;
   left: calc(100% + 11px);
   width: max-content;
   max-width: var(--space);
   text-align: left;
-  top: 50%;
+  top: calc(50% + var(--lift, 0px));
   transform: translateY(-50%);
   overflow-wrap: anywhere;
 }
-.left .caption {
+#pins .left .caption {
   left: auto;
   right: calc(100% + 11px);
   text-align: right;
@@ -307,8 +363,15 @@ canvas {
 .caption b {
   font: 500 var(--fs)/1.04 var(--serif);
   letter-spacing: -0.015em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   text-wrap: balance;
-  display: block;
+  padding-block: 1px;
+}
+.caption:hover b {
+  color: var(--green);
 }
 .caption small,
 small,
@@ -318,24 +381,37 @@ small,
   font: 400 13px/1.4 var(--sans);
 }
 .caption small {
-  color: var(--tone);
-  margin-top: 3px;
+  color: color-mix(in srgb, var(--tone) 75%, #152720);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.stack .caption {
+#pins .stack .caption {
   left: 50%;
   right: auto;
   top: auto;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + 6px);
   transform: translateX(-50%);
   text-align: center;
 }
-.stack.below .caption {
+#pins .stack.below .caption {
   bottom: auto;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
 }
 .stack .caption small {
+  font-size: 12px;
+  line-height: 1.15;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  text-wrap: balance;
+}
+#pins .thumbnail .caption {
   display: none;
 }
+
 .hub,
 .fork {
   font: 500 17px/1.15 var(--serif);
@@ -922,7 +998,7 @@ article h3:first-child {
     font-size: 12px;
     padding-inline: 3px;
   }
-  .caption {
+  #pins .caption {
     left: calc(100% + 7px);
   }
   .caption small {
@@ -976,16 +1052,6 @@ article h3:first-child {
   }
 }
 
-.pin:not(.stack) .caption {
-  top: calc(50% + var(--lift, 0px));
-}
-.stack .caption b {
-  overflow-wrap: normal;
-  hyphens: auto;
-}
-.caption small {
-  color: color-mix(in srgb, var(--tone) 75%, #152720);
-}
 .fork {
   background: #fbfaf5;
 }
@@ -993,9 +1059,7 @@ article h3:first-child {
   height: 100%;
   width: 100%;
 }
-.pin.thumbnail .caption {
-  display: none;
-}
+
 .traced .roundpic {
   outline: 3px solid var(--tone);
   outline-offset: 2px;
@@ -1025,5 +1089,12 @@ article h3:first-child {
   }
   #trail button[data-do^="duo"] {
     max-width: 75%;
+  }
+}
+
+@media (max-height: 340px) {
+  .caption small,
+  .stack .caption small {
+    display: none;
   }
 }

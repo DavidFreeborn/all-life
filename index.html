@@ -19,17 +19,25 @@
     <meta property="og:image" content="https://davidfreeborn.github.io/all-life/preview.png" />
     <meta property="og:type" content="website" />
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="preload" href="mosaics/0.webp" as="image" />
+    <link rel="stylesheet" href="style.css?v=4" />
     <link rel="stylesheet" href="plates.css" />
+    <link rel="stylesheet" href="details.css?v=4" />
+    <link rel="stylesheet" href="ancestry.css?v=4" />
     <script defer src="data.js?v=3"></script>
     <script defer src="catalog.js?v=3"></script>
-    <script defer src="group-plates.js"></script>
+    <script defer src="group-plates.js?v=4"></script>
+    <script defer src="mosaics.js?v=4"></script>
     <script defer src="field.js"></script>
     <script defer src="common.js"></script>
-    <script defer src="species.js"></script>
-    <script defer src="map.js?v=3.1"></script>
-    <script defer src="motion.js?v=3.1"></script>
-    <script defer src="app.js?v=3.1"></script>
+    <script defer src="ranks.js?v=4"></script>
+    <script defer src="ancestry.js?v=4"></script>
+    <script defer src="species.js?v=4"></script>
+    <script defer src="previews.js?v=4"></script>
+    <script defer src="groupsheets.js?v=4"></script>
+    <script defer src="map.js?v=4"></script>
+    <script defer src="motion.js?v=4"></script>
+    <script defer src="app.js?v=4"></script>
   </head>
   <body>
     <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -111,7 +119,7 @@
       <div
         id="plot"
         tabindex="0"
-        aria-label="Tree of life. Scroll or use plus and minus to zoom. Drag or use arrow keys to move along the tree. Press slash to find any species or group."
+        aria-label="Tree of life. Select a mosaic to explore a group or a name to read the notes. Scroll or use plus and minus to zoom. Drag or use arrow keys to move along the tree. Press slash to find any species or group."
       >
         <canvas aria-hidden="true"></canvas>
         <div id="pins"></div>
@@ -154,9 +162,18 @@
         <h3>Reading the tree</h3>
         <p>
           Follow branches out from the centre of the circle or from the left of the straight tree. A mosaic
-          shows members of a group. A single image identifies one species. Zoom towards a portrait to see
-          smaller branches and eventually individual species. At a distance, the names around the tree mark
-          a selection of landmarks.
+          shows members of a group. Select the mosaic to follow its branches or the name to read about the
+          group. A single portrait opens the notes for that species. Use the scroll wheel or pinch to zoom
+          gradually. The tree keeps the branch you point to in view.
+        </p>
+        <p>
+          The scientific name comes first. An English name follows where one is available. For branches
+          without a formal name here, a plus sign joins the names of two descendants. Read the pair as the
+          smallest group on this tree that contains both. This shorthand follows the idea of a
+          <a href="https://www.phylonames.org/code/articles/9">minimum clade</a>. The lineage view separates
+          the main taxonomic ranks from intermediate groups and branches without a formal rank. Ranks can
+          differ between classifications. We use Open Tree, the Paleobiology Database and the source records
+          for individual species.
         </p>
         <p>
           A fork represents shared ancestry. Where three or more branches meet, their relative order is left
@@ -175,7 +192,8 @@
           Extinct species appear at the tips of branches. A fossil on a neighbouring branch can preserve
           evidence about an ancestor’s anatomy even when the fossil species itself left no living
           descendants. A dagger (†) marks a species recorded as extinct, or a group in which every included
-          species carries that mark. The absence of a dagger leaves the status open.
+          species carries that mark. The Living filter includes all other species in the atlas. Some have no
+          recorded status, so inclusion alone cannot confirm that a species survives today.
         </p>
         <p>
           For selected forks, the notes give an age estimate or a minimum age, with a link to the evidence.

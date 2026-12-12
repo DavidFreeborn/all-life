@@ -256,6 +256,7 @@
   };
   // In a circular crop, give broad subjects a horizontal panel.
   const wide = new Set("methano eukaryotes alveolates diatoms ciliates proto bilateria molluscs moult mandibles myriapods chelicerates decapods dragonflies fold hymenoptera metamorph flies nymph vertebrates jawless jaws cartilage sharks rays bony minnows salmon perch lobes lungs tetrapodline batrachia salamanders frogs reptiles lepido squamates iguania archelosauria turtles archosaurs ornithodira dinosaurs ornithischia horned ornithopods sauropods theropods tetanurae avetheropods coelurosaurs tyrants raptors ducks swift shore landbirds corac pic parrots pigeons synapsids monotremes marsupials wombatkin dasyures placentals afro paenungulates sirenians dugongs elephants xenarthra boreo odd rhinos even ruminants deer bison whalehippo whaleline whales baleen toothed dolphins dogsplus dogs seals tigercats lioncats lions amphibians neognaths palaeo fowl mammals euarch".split(" "));
+  window.widePlates = wide;
   const crops = {
     "pyrococcus-furiosus": "26% 55%",
     "vorticella-convallaria": "50% 5%",

@@ -1068,7 +1068,12 @@ document.addEventListener("keydown", (e) => {
   } else return;
   e.preventDefault();
 });
-window.addEventListener("hashchange", readHash);
+window.addEventListener("hashchange", (event) => {
+  // A key press can open notes and update history before a previous
+  // fragment navigation reaches this listener. Do not replay the new
+  // selection as a deep link and zoom away from the focused caption.
+  if (event.newURL === location.href) readHash();
+});
 new ResizeObserver(() => {
   if (plot.clientWidth === w && plot.clientHeight === h) return;
   // A rotation changes both the available space and the branch widths.

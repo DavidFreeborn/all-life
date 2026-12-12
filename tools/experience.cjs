@@ -196,10 +196,19 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.goto(base + "#life?tree");
+    await p.waitForFunction(() => !circle && !flight && w === 1280 && cam.z === 0);
     const mammal = p.locator(".caption[data-id=mammals]");
     await mammal.focus();
     await p.keyboard.press("Enter");
     assert(await p.locator("#notes:focus").count());
+    // WebKit can deliver the previous fragment event after the key press.
+    // The newer selection must keep the chart and the focused notes intact.
+    assert(
+      await p.evaluate(() => {
+        window.dispatchEvent(new HashChangeEvent("hashchange", { newURL: here() + "#life?tree" }));
+        return cam.z === 0 && selection === names.mammals && document.activeElement === notes;
+      }),
+    );
     await p.keyboard.press("Tab");
     assert(await p.locator("#notes .copy:focus").count());
     await close();

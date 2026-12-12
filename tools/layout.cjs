@@ -1,75 +1,100 @@
-// Measure actual painted labels, controls and portrait positions, not text estimates.
+// Check the camera trajectory, touch, branch visibility and reduced motion.
 const { chromium } = require(process.env.PW_PATH || "playwright"),
-  { pathToFileURL } = require("node:url");
+  assert = require("node:assert/strict");
+const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/index.html").href;
 (async () => {
-  const b = await chromium.launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {});
+  const b = await chromium.launch({ channel: "chrome" });
   try {
-    const p = await b.newPage({ reducedMotion: "reduce" });
-    await p.goto(pathToFileURL(process.cwd() + "/index.html").href);
+    const p = await b.newPage({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      deviceScaleFactor: 2,
+    });
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    await p.goto(site);
+    await p.waitForSelector(".pin");
     await p.evaluate(() => document.fonts.ready);
-    for (const spec of process.argv.slice(2).length
-      ? process.argv.slice(2)
-      : ["1440x900", "1280x720", "820x700", "390x844", "320x640"]) {
-      const [width, height] = spec.split("x").map(Number);
-      await p.setViewportSize({ width, height });
-      const result = await p.evaluate(() => {
-        let stats = {},
-          tested = 0;
-        const report = (code, k, extra) => {
-          const rec = (stats[code] ??= { n: 0, eg: [] });
-          rec.n++;
-          if (rec.eg.length < 3) rec.eg.push([k, extra]);
-        };
-        const within = (a, b, d = 1) =>
-          a.left + d < b.right && a.right - d > b.left && a.top + d < b.bottom && a.bottom - d > b.top;
-        const all = (n) => Array.from(n);
-        for (const layout of ["tree", "circle"]) {
-          mode = layout;
-          for (const node of [...nodes.filter((n) => !n.leaf), ...examples]) {
-            root = Array.isArray(node) ? life : node;
-            pair = Array.isArray(node) ? node.map((k) => names[k]) : null;
-            sheet = chosen = null;
-            draw();
-            tested++;
-            const k = layout + "/" + (pair ? node[0] : root.id),
-              box = plot.getBoundingClientRect();
-            const els = all(scene.querySelectorAll('.disc,.caption,.fork[data-at="1"]')).map((e) => [
-              e.getBoundingClientRect(),
-              e,
-            ]);
-            for (let j = 0; j < els.length; j++) {
-              const [r, e] = els[j],
-                id = e.closest("[data-node]").dataset.node;
-              if (
-                r.top < box.top - 1 ||
-                r.left < box.left - 1 ||
-                r.right > box.right + 1 ||
-                r.bottom > box.bottom + 1
-              )
-                report(layout + " clipped", k, id);
-              for (let l = j + 1; l < els.length; l++) {
-                const [s, f] = els[l];
-                if (within(r, s, 2))
-                  report(layout + " overlap " + e.className + "/" + f.className, k, [
-                    id,
-                    f.closest("[data-node]").dataset.node,
-                  ]);
-              }
-            }
-            if (
-              document.documentElement.scrollWidth > innerWidth ||
-              $("controls").scrollWidth > $("controls").clientWidth + 1 ||
-              $("maptop").scrollWidth > $("maptop").clientWidth + 1
-            )
-              report("width", k);
-          }
+    const c = await p.context().newCDPSession(p);
+    const send = (type, touchPoints) => c.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const pts = (span) => [
+      { x: 184 - span, y: 318, id: 1 },
+      { x: 184 + span, y: 318, id: 2 },
+    ];
+    await send("touchStart", pts(39));
+    for (let j = 42; j <= 99; j += 5) await send("touchMove", pts(j));
+    await send("touchEnd", []);
+    const pinch = await p.evaluate(() => cam.z);
+    console.log("Pinch scale", pinch);
+    assert(pinch > 0.9);
+    await p.locator("#whole").tap();
+    await p.waitForFunction(() => !flight);
+    await p.locator(".pin[data-id=birds]").tap();
+    assert.equal(await p.locator("#notes h2").innerText(), "Birds");
+    await p.locator("#notes .close").tap();
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.locator("#more").tap();
+    assert(await p.evaluate(() => cam.z > 0 && !flight));
+    await p.locator("#whole").tap();
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.locator("#ringView").tap();
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    const track = await p.evaluate(async () => {
+      const node = names.insects,
+        el = active.get(node).el;
+      let frames = [],
+        ids = new Set(),
+        same = true;
+      const rect = el.getBoundingClientRect();
+      zoom(0.85, rect.left + rect.width / 2, rect.top + rect.height / 2 - plot.offsetTop);
+      do {
+        await new Promise(requestAnimationFrame);
+        frames.push(cam.z);
+        for (let n of active.keys()) ids.add(n.id);
+        if (active.get(node)?.el !== el) same = false;
+      } while (flight);
+      return { frames, visible: ids.size, same };
+    });
+    console.log("Zoom samples", track);
+    assert(track.frames.length > 2 && track.same);
+    assert(track.frames.slice(1).every((v, i) => v >= track.frames[i]));
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    const results = await p.evaluate(() => {
+      const failed = [];
+      for (let view of [true, false]) {
+        circle = view;
+        cam = homeCamera();
+        setup();
+        for (let k of [
+          "insects",
+          "mammals",
+          "birds",
+          "flowers",
+          "dogs",
+          "fungi",
+          "panthera",
+          "ducks",
+          "dinosaurs",
+          "primates",
+          "tyrannosaurus-rex",
+          "alcedo-atthis",
+          "homo-sapiens",
+        ]) {
+          const n = names[k];
+          go(n, true);
+          if (!active.size || scope !== (n.leaf ? n.up : n)) failed.push([view, k, scope.id]);
         }
-        return { tested, stats };
-      });
-      console.log(spec, JSON.stringify(result));
-      if (Object.keys(result.stats).length) process.exitCode = 1;
-    }
+      }
+      return failed;
+    });
+    console.log("Unexpected positions", results);
+    assert.deepEqual(results, []);
+    assert.deepEqual(errors, []);
   } finally {
     await b.close();
   }
-})();
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

@@ -4,33 +4,36 @@
 
 Follow the ancestry of living and extinct organisms and see where two lineages meet. Try [a kingfisher and a tyrannosaur](https://davidfreeborn.github.io/all-life/#compare/tyrannosaurus-rex/alcedo-atthis), [a human and a Neanderthal](https://davidfreeborn.github.io/all-life/#compare/homo-sapiens/homo-neanderthalensis) or [a mammoth and an Asian elephant](https://davidfreeborn.github.io/all-life/#compare/mammuthus-primigenius/elephas-maximus).
 
-[![The branching tree of cellular life with the common kingfisher in focus](preview.png)](https://davidfreeborn.github.io/all-life/)
+[![The circular tree showing the main groups of living and extinct organisms](preview.png)](https://davidfreeborn.github.io/all-life/)
 
 ## Exploring
 
-Choose a fork or a portrait to open a branch. Switch between **Tree** and **Circle** without losing the selection. Scroll or pinch to zoom, drag to pan, and select the percentage to fit the view. When a group has illustrated descendants, magnification reveals examples from two different branches. The drawing stays in place while you zoom.
+Point at a portrait and scroll or pinch to see the groups within it. Drag along the edge of the circle or up and down the straight tree. Select a portrait for field notes. **Zoom into group** follows that branch. **Back** retraces your steps and **All life** restores the overview. The straight tree opens first on narrow screens. You can change layouts at the bottom of the page.
 
-**Compare species** accepts names or selections from the diagram. Follow A and B to the green fork. **Trace both lineages** lists the intervening groups and the shared path back to cellular life. The address bar records the selected branch or comparison.
+**Browse** opens a photographic index. Choose **Extinct species** to see fossils, reconstructions and other records of extinct organisms. When you are looking at one branch, the scope selector lets you widen the search to all life.
 
-Search recognises common and scientific names. For the extended catalogue, type the start of a name. **Browse species** lists the illustrations, all the records in a branch or the records marked extinct. Select the page count to jump to a particular record. **View on tree** shows the selected part of the catalogue.
+**Compare** accepts two species chosen by name or on the tree. **Highlight in Tree view** traces their branches in blue and orange. The green junction marks their closest shared group. **Trace both lineages** shows the named groups along both paths and back to the root.
 
-On a keyboard, press `/` to search. Use the arrow keys and Enter in the results. Press `+` or `-` to zoom and use the arrow keys to pan. Home fits the tree. Escape closes an open menu, resets magnification or goes up one branch.
+Press / for search. Use the arrow keys and Enter to choose a result. With the tree in focus, use + and − to zoom, arrows to pan, Home for all life and Escape to close a panel. The **Guide** includes the sources and methods.
 
 ## Interpreting the results
 
-The illustrated tree presents 455 species in 250 named groups. Of these species, 65 are extinct. Its branches follow published research on evolutionary relationships. The broader catalogue includes 2,336,825 distinct two-part scientific names, of which 182,172 are marked extinct. The counts refer to the records in this edition. Synonyms can inflate them and identical names can conceal distinct organisms. An unmarked record may belong to a species whose status is unknown.
+The tree contains **56,409 illustrated species** in **12,003 named groups**, including **65 species marked extinct**. Each species has its own local portrait. A mosaic shows several members of a group, photographed separately. The 250 original group compositions have individually selected species. Other group portraits draw on the species in their branches. A member of a group can also appear in another mosaic higher up the tree.
+
+The tree is a selection. It favours organisms that people have seen and photographed. The availability of an openly licensed image also affects which species appear. Search and comparison use this same illustrated collection. The [previous edition](https://github.com/DavidFreeborn/all-life/tree/bc056e5) and its reference index of 2,336,825 two-part names remain available in the repository. Names without pictures are excluded from the interactive edition. Counts refer to distinct scientific names. Synonyms can inflate them. Community identifications and published classifications can change.
 
 The atlas finds the smallest shared group in the displayed hierarchy. Many species have only a taxonomic placement. The common ancestor of a pair can be more recent than the available classification resolves. A fork with several descendants leaves the order of their separation open. Branch lengths have no time scale. Selected forks have individually sourced age estimates or fossil bounds. An extinct relative appears as a tip, without any implication that it was a direct ancestor.
 
-The **Model and methodology** section below the tree describes the biological assumptions and links to the literature. The choice of a branching view follows a teaching tradition exemplified by [Matt Baker’s UsefulCharts](https://usefulcharts.com/products/evolution-classification-of-life).
+The [UsefulCharts tree by Matt Baker](https://usefulcharts.com/products/evolution-classification-of-life) inspired the original atlas.
 
 ## Running the site
 
-Open `index.html` in a modern browser or serve the repository as static files. GitHub Pages serves the root of `main`. The tree, its search packets, the 455 illustrations and comparisons work locally. The catalogue uses the browser’s native gzip decompressor. No server-side code, account or API key is required.
+Open `index.html` in a modern browser or serve the repository as static files. GitHub Pages serves the root of `main`. All portraits and the tree work from a complete local copy. Opening a field entry requests a larger version of its image from the public iNaturalist collection. The preview remains in place if the larger version is unavailable.
 
-- `tree.txt` and `records.json` contain the illustrated hierarchy, notes, photographic credits and source records. Two spaces mark one level of the tree. Group lines begin with `@`. Species lines start with a scientific name.
-- `app.js` handles navigation, search, notes and comparisons. `tree-view.js` draws the two layouts and animates a single camera transform. `catalogue.js` loads only the relevant name and branch packets. `media.js` handles the external sources.
-- `data.js`, `catalog.js`, `catalog/` and `silhouettes.js` are generated assets. Each catalogue packet holds at most 6,144 records. The catalogue stores separate ranges for names marked extinct and other names. Its scientific and English indexes refer to records by signed position.
+- `tree.txt`, `records.json` and `data.js` contain the original 455 species, 250 groups, editorial notes and image records.
+- `field.js` contains the additional 55,954 binomials, their placements, common names where available and source identifiers. `plates/` has 3,498 packets of up to 16 WebP previews, each carrying the photo identifier, credit and licence. Only the relevant packets load while you explore.
+- `species.js` builds one ordered tree, retaining named branching points. `map.js` draws branches and places photographs. `motion.js` handles the continuous zoom scale and pointer gestures. Each region expands until its species reach reading size. Branch lengths and sector widths convey neither time nor relative abundance. `app.js` handles navigation, notes and comparison.
+- `catalog.js` and `catalog/` retain the larger name index used during the build. The browser only uses the small manifest for the original species placements.
 
 ## Sources and rebuilding
 
@@ -45,19 +48,26 @@ The checked-in site includes the complete packaged edition. To rebuild the illus
 
 Run `python tools/catalog.py`. The build checks membership in the synthetic tree, then uses named Open Tree taxonomic groups. It keeps accepted extinct species from the Paleobiology Database, excluding flagged spelling variants, trace fossils and form taxa. It uses the fossil source on exact matches and gives the illustrated tree precedence. Each record joins the most specific compatible illustrated group recognisable from its classification. The remaining named ranks below that group supply more detail. The browser never needs the original archives.
 
-For the optional silhouette index, store the 163 JSON pages from [PhyloPic build 564](https://api.phylopic.org/images?build=564&filter_license_by=false&filter_license_nc=false&page=0&embed_items=true) as `.work/phylo/0` through `.work/phylo/162`, changing the page parameter. Run `python tools/silhouettes.py`. It retains only public-domain images with an exact scientific name in the extended catalogue.
+### Photographic collection
+
+This release includes the public index and images. Changes to live sources can produce a different selection on a later build. Run from the repository root with Python, requests, Node.js 24 and sharp. Use an empty output directory when building a fresh selection.
+
+1. Run `python tools/index_names.py` to build a local SQLite index of the Open Tree records.
+2. Download [the Encyclopedia of Life archive of research-grade iNaturalist observations](https://doi.org/10.5281/zenodo.13321604) to `.work/bulk/inat.tgz`. This archived dataset carries no quality ranking. Run `python tools/bulk.py`. The script checks that the current iNaturalist taxon ID and scientific name agree with the archive.
+3. Run `python tools/photos.py --rounds 10` for contributor-selected species images and observation counts, then `python tools/photos.py --check-placements`. The checks reject ambiguous matches and conflicts with known higher groups. Field placements follow Open Tree where finer classifications differ. The build groups [skippers with butterflies](https://pmc.ncbi.nlm.nih.gov/articles/PMC3267136/) and [seals, sea lions and walruses with pinnipeds](https://marinemammalscience.org/science-and-publications/list-marine-mammal-species-subspecies/).
+4. Run `node tools/portraits.cjs 52500` and `node tools/portraits.cjs 11000 1 --primary`. The original downloads overlapped as the sample grew. Availability and download order affect the final cut. The checked-in packets record the exact selection and credits. The local build uses public [iNaturalist Open Data](https://registry.opendata.aws/inaturalist-open-data/) images distributed under CC BY 4.0, CC BY-SA 4.0 or CC0 1.0.
+5. Run `python tools/field.py --publish` to write the local web assets. This command does not upload files.
 
 ## Verification
 
-- `python tools/verify_catalog.py` decompresses every published packet, verifies the branch ranges and checks every search pointer, illustrated entry and silhouette match.
-- With Playwright installed, run `node tools/check.cjs` for local interactions. Add a deployed URL to test the hosted site. The environment variables `ENGINE` and `CHANNEL` select the browser and channel.
-- `node tools/layout.cjs` checks for clipped or overlapping labels across the illustrated branches and example comparisons in both views. Additional viewport sizes can be passed as arguments such as `390x844`. Inspect the actual rendered views alongside the measurements.
+- Run `python tools/verify_portraits.py` with Pillow to check all image files, identifiers, credits, licence codes and decoded pixels. The audit cannot establish that every field identification is correct.
+- With Playwright and Chrome installed, run `node tools/check.cjs` for navigation, search, comparison and layout tests. Specify an optional deployed URL. The environment variables `ENGINE` and `EXE` select a different Playwright browser and executable.
+- Run `node tools/layout.cjs` for touch, zoom continuity and reduced-motion checks in Chrome.
+- Run `python tools/verify_catalog.py` to audit the separate reference index.
 
-## Images and external services
+## Image credits
 
-The [image records](records.json) give the original Wikimedia Commons files, creators and licences, including the images in the preview. Each image retains its original terms. The files were resized and converted to WebP. The page crops some views for display. Any adaptation of a share-alike image is available under the same licence. The [GBIF](https://www.gbif.org/) links identify individual name records.
-
-When a matching entry is displayed, the browser can load a public-domain silhouette from [PhyloPic](https://www.phylopic.org/articles/image-usage). Credits for all 4,193 matches appear in [the silhouette index](silhouettes.js). The optional photo search requests public-domain images from research-grade iNaturalist observations matching the scientific name. Opening a fossil record requests its current description and original reference from the Paleobiology Database. External services can change or be unavailable.
+The [Wikimedia Commons image records](records.json) give each original file, creator and licence. Field photos link to the photographer and original licence from the species entry. The atlas uses resized WebP copies and crops them in some views. Any adaptation of a share-alike image retains the same terms.
 
 [EB Garamond](fonts/OFL.txt) is bundled under the SIL Open Font License.
 

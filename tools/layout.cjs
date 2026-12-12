@@ -96,6 +96,23 @@ const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/i
     });
     console.log("Unexpected positions", results);
     assert.deepEqual(results, []);
+    await p.setViewportSize({ width: 844, height: 390 });
+    const landscape = await p.evaluate(() => {
+      clearHighlight();
+      const ranges = [];
+      for (const view of [true, false]) {
+        circle = view;
+        cam = homeCamera();
+        setup();
+        for (const key of ["homo-erectus", "strophiona-nitens", "lactobacillus-acidophilus"]) {
+          const n = names[key];
+          go(n, true);
+          if (!active.has(n) || active.size < 2) ranges.push([view, key, active.size]);
+        }
+      }
+      return ranges;
+    });
+    assert.deepEqual(landscape, []);
     assert.deepEqual(errors, []);
   } finally {
     await b.close();

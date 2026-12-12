@@ -65,7 +65,7 @@ function updateBar() {
     (scope?.id || "") + "|" + circle + "|" + !!selection + "|" + !!states.length + "|" + (cam.z === 0);
   $("less").disabled = cam.z < 0.001;
   const band = bands.find((b) => cam.i <= b.hi);
-  $("more").disabled = cam.z > limit - 0.01 || (cam.z > 0.5 && band.step >= 127.99);
+  $("more").disabled = cam.z > limit - 0.01 || (cam.z > 0.5 && band.step >= tipSpacing - 0.01);
   if (barKey === next) return;
   barKey = next;
   $("back").disabled = !states.length && !selection && cam.z === 0;

@@ -13,6 +13,7 @@ const homeKeys =
   );
 let circle = innerWidth >= 760 && innerHeight >= 560 && innerWidth > innerHeight * 0.93;
 let highlight = null;
+let tipSpacing;
 function routeColour(n) {
   if (!highlight) return null;
   const a = contains(n, highlight[0]),
@@ -115,7 +116,9 @@ function setup() {
     // Large clades reveal subdivisions earlier than sparse ones.
     if (n.home) n.handoff = clamp((3.4 - Math.log10(n.size)) * 0.18, -0.11, 0.33);
   }
-  limit = Math.max(...bands.map((b) => Math.log2(128 / b.base)));
+  // Leave room for neighbours even on a phone held in landscape.
+  tipSpacing = clamp((h - 86) / 2, 55, 128);
+  limit = Math.max(...bands.map((b) => Math.log2(tipSpacing / b.base)));
   $("treeView").setAttribute("aria-pressed", !circle);
   $("ringView").setAttribute("aria-pressed", circle);
   plot.classList.toggle("small", w < 720);
@@ -131,7 +134,7 @@ function measure(z) {
   const zoom = 2 ** z;
   for (let b of bands) {
     b.offset = total;
-    b.step = Math.min(128, b.base * zoom);
+    b.step = Math.min(tipSpacing, b.base * zoom);
     total += (b.hi - b.lo) * b.step;
   }
   radius = total / tau;
@@ -153,7 +156,8 @@ function geometry() {
   heading = cam.a - 0.245 * Math.sin(4 * cam.a) * ramp(0.65, 4.4, cam.z);
   if (circle) {
     ox = w / 2 - (radius - r0 - detail * Math.max(0, w / 2 - r0 - 300)) * Math.cos(heading);
-    oy = h / 2 - (radius - r0 + detail * Math.min(127, h * 0.17)) * Math.sin(heading);
+    const inset = Math.min(r0 - 12, 127, Math.max(87, h * 0.17));
+    oy = h / 2 - (radius - r0 + detail * inset) * Math.sin(heading);
   } else {
     const target = cam.a;
     ox = 26;

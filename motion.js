@@ -38,7 +38,7 @@ function cameraFor(n, frac = 0.94) {
   const angle = bearing - 0.245 * Math.sin(4 * bearing);
   const viewport = circle ? Math.min(w / Math.abs(Math.sin(angle)), h / Math.abs(Math.cos(angle))) : h;
   const request = viewport * frac;
-  const z = zoomFor(n.lo, n.hi, Math.min(n.size * 117, request));
+  const z = zoomFor(n.lo, n.hi, Math.min(n.size * Math.min(117, tipSpacing - 1), request));
   const mid = coord((pos(n.hi) + pos(n.lo)) / 2);
   geometry();
   // Leave the lower part of the phone free for the notes on a search hit.
@@ -203,7 +203,7 @@ function zoom(amount, x, y, finger = false, n = null) {
     aim = pivot(x, y, n);
   const origin = flight?.z ?? cam.z;
   const band = bands.find((b) => aim.i < b.hi) || bands.at(-1);
-  const max = Math.max(cam.z, Math.log2(128 / band.base));
+  const max = Math.max(cam.z, Math.log2(tipSpacing / band.base));
   const z = clamp(origin + amount, 0, Math.min(limit, max));
   if (z === origin) return;
   if (finger || reduced.matches) {

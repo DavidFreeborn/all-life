@@ -549,6 +549,22 @@ function paintPortrait(entry, n) {
   style.backgroundPosition = (x * 100) / (w - s) + "% " + (y * 100) / (h - s) + "%";
   return true;
 }
+// The overview portraits arrive together on one small sheet. Blend the
+// images into their empty frames when that sheet is ready. This also lets
+// the browser prepare compositing here, before the first moving handover.
+// Keep the labels stationary and skip the effect if navigation has begun.
+let openingSheet = true;
+function showOpeningSheet() {
+  if (!openingSheet || !active.size) return;
+  if (cam.z || flight || pointers.size || reduced.matches) {
+    openingSheet = false;
+    return;
+  }
+  if (![...active.values()].every((p) => p.loaded)) return;
+  openingSheet = false;
+  for (const p of active.values())
+    p.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, easing: "ease-out" });
+}
 function previewReady() {
   for (const [n, p] of active) {
     if (!p.loaded && paintPortrait(p, n)) {
@@ -556,6 +572,7 @@ function previewReady() {
       p.crop.classList.add("ready");
     }
   }
+  showOpeningSheet();
 }
 const leaving = new Map();
 function marker(n) {
@@ -729,6 +746,7 @@ function syncPins(list, sync) {
     const [x, y] = point(place(n));
     translate(p, x - p.size / 2, y - p.size / 2);
   }
+  if (openingSheet) showOpeningSheet();
 }
 function syncForks(list, sync) {
   for (const [n, el] of forks)

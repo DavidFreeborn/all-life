@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Tree of Life · An illustrated atlas of living organisms</title>
+    <meta
+      name="description"
+      content="Explore the evolutionary relationships of 390 living species. Follow branches from bacteria to birds, search by common or scientific name and compare any two lineages."
+    />
+    <meta name="author" content="David Freeborn" />
+    <meta name="theme-color" content="#faf9f4" />
+    <link rel="canonical" href="https://davidfreeborn.github.io/all-life/" />
+    <meta property="og:title" content="The Tree of Life" />
+    <meta
+      property="og:description"
+      content="Explore an illustrated tree of 390 living species and trace their shared ancestry."
+    />
+    <meta property="og:image" content="https://davidfreeborn.github.io/all-life/preview.png" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="fonts/eb-garamond-v33-normal-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="data.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15 15 6 6" />
+      </symbol>
+      <symbol id="compare" viewBox="0 0 24 24">
+        <path d="M5 8v3c0 3 7 1 7 6m7-9v3c0 3-7 1-7 6v4" />
+        <circle cx="5" cy="5" r="3" />
+        <circle cx="19" cy="5" r="3" />
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15" />
+      </symbol>
+      <symbol id="full" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" /></symbol>
+      <symbol id="fit" viewBox="0 0 24 24">
+        <path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5" />
+        <circle cx="12" cy="12" r="4" />
+      </symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+      <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></symbol>
+      <symbol id="share" viewBox="0 0 24 24">
+        <path d="m10 8 3-3a4.24 4.24 0 0 1 6 6l-3 3M8 10l-3 3a4.24 4.24 0 0 0 6 6l3-3m-6 0 8-8" />
+      </symbol>
+      <symbol id="home" viewBox="0 0 24 24">
+        <path d="M4 6v5h16V6m-8 0v13" />
+        <circle cx="4" cy="4" r="2" />
+        <circle cx="12" cy="4" r="2" />
+        <circle cx="20" cy="4" r="2" />
+        <circle cx="12" cy="20" r="2" />
+      </symbol>
+      <symbol id="list" viewBox="0 0 24 24">
+        <path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5" />
+      </symbol>
+    </svg>
+    <main id="atlas">
+      <header>
+        <div class="identity">
+          <button id="brand" aria-label="Return to the whole tree">
+            <img src="mark.svg" width="47" height="47" alt="" />
+          </button>
+          <div>
+            <nav class="tool-navigation" aria-label="Interactive tools">
+              <a href="https://www.davidpeterwallisfreeborn.com/fun/">← Back to Interactive Tools</a>
+            </nav>
+            <h1>The Tree of Life</h1>
+          </div>
+        </div>
+        <div class="lookup" id="mainSearch"></div>
+        <div class="actions">
+          <button id="compareBtn">
+            <svg><use href="#compare" /></svg>Compare<span> species</span>
+          </button>
+          <button id="guide">
+            <svg><use href="#book" /></svg>Guide
+          </button>
+          <button id="expand" aria-label="Full screen" title="Full screen">
+            <svg><use href="#full" /></svg>
+          </button>
+        </div>
+      </header>
+      <div id="workspace">
+        <section id="map" aria-label="Evolutionary tree">
+          <nav id="crumbs" aria-label="Current branch"></nav>
+          <div
+            id="plot"
+            tabindex="0"
+            role="group"
+            aria-label="Interactive evolutionary tree"
+            aria-describedby="instructions"
+          >
+            <svg id="drawing" aria-hidden="true"></svg>
+            <div id="labels"></div>
+            <div id="tip" role="tooltip" hidden></div>
+          </div>
+          <div id="controls">
+            <div class="zoom">
+              <button title="Zoom out (−)" aria-label="Zoom out" id="out">
+                <svg><use href="#minus" /></svg>
+              </button>
+              <button id="scale" title="Fit current tree">100%</button>
+              <button title="Zoom in (+)" aria-label="Zoom in" id="in">
+                <svg><use href="#plus" /></svg>
+              </button>
+              <button id="fitTree" aria-label="Fit current tree" title="Fit current tree (Home)">
+                <svg><use href="#fit" /></svg>
+              </button>
+            </div>
+            <span id="hint">Select a branch to explore</span>
+            <button id="browse">
+              <svg><use href="#list" /></svg>Index
+            </button>
+          </div>
+        </section>
+        <aside id="notes" aria-label="Field notes" tabindex="-1"></aside>
+      </div>
+      <span class="sr" id="status" aria-live="polite"></span>
+      <p class="sr" id="instructions">
+        Follow the branches from the centre outwards. Tab to a labelled portrait or open the index for
+        the complete list. Use plus and minus to zoom, arrow keys to move and Home to fit the diagram.
+        Press Escape to move up.
+      </p>
+    </main>
+    <noscript
+      >Enable JavaScript to explore the tree. The full <a href="tree.txt">text outline</a> is also
+      available.</noscript
+    >
+    <footer>
+      <details id="methods" class="tool-methodology">
+        <summary>Model and methodology</summary>
+        <article>
+          <h2>The scope of the tree</h2>
+          <p>
+            This atlas shows a selection of 390 living species, from ocean bacteria to flowering plants.
+            Each line that reaches the rim ends in one species. The photographs pick out examples, and
+            the numbers count species in this collection. Familiar plants and vertebrates receive much
+            more space than their share of living diversity would warrant. Viruses fall outside the scope
+            of this tree of cellular life.
+          </p>
+          <h2>Reading a branch</h2>
+          <p>
+            The centre represents the common ancestry of the displayed group. Trace two lines inwards
+            until they join. The fork marks the smallest group in this diagram that contains both
+            species. Many intervening groups and extinct relatives are omitted. A fork with several
+            branches leaves their relative order open. In some places this keeps the diagram legible, in
+            others the evidence remains disputed.
+          </p>
+          <p>
+            Line lengths and angles make room for the branches and labels. They carry no information
+            about time, genetic distance or evolutionary progress. Colours help follow neighbouring
+            lines. A portrait represents an example within a group. The same species can illustrate
+            several nested groups. Select the portrait to open that branch, or zoom in to see more
+            individual species.
+          </p>
+          <h2>Common descent and the limits of a tree</h2>
+          <p>
+            This is a hand-curated outline of published relationships, with some groups given familiar
+            English names. It follows the two-domain view of cellular ancestry. Eukaryotes, the organisms
+            whose cells typically contain a nucleus, descend from within the archaeal lineage. Their
+            mitochondria descend from bacteria that began living inside another cell. A single tree can
+            show the host lineage or these bacterial ancestors, but it cannot trace both at once. It
+            follows the host here.
+          </p>
+          <p>
+            Similar limits arise when species interbreed or genes move between distant lineages. For
+            instance, ancient interbreeding makes it hard to resolve the order in which the lion, leopard
+            and jaguar lineages separated. Their three branches meet at one junction here. That leaves
+            the order unspecified and implies no simultaneous split.
+          </p>
+          <h2>Sources for the branches</h2>
+          <ul>
+            <li>
+              For microbes and early cell evolution, see the
+              <a href="https://pubmed.ncbi.nlm.nih.gov/41123020/">Genome Taxonomy Database</a>, the
+              studies of
+              <a href="https://www.nature.com/articles/s41586-025-08955-7">Asgard archaea</a> and
+              <a href="https://www.nature.com/articles/s41586-025-09960-6">eukaryotic origins</a>, and
+              Burki and colleagues on
+              <a href="https://pubmed.ncbi.nlm.nih.gov/31606140/">the eukaryote tree</a>.
+            </li>
+            <li>
+              For plants and fungi, see the
+              <a href="https://pubmed.ncbi.nlm.nih.gov/31645766/"
+                >One Thousand Plant Transcriptomes Initiative</a
+              >, work on <a href="https://pubmed.ncbi.nlm.nih.gov/40364364/">gymnosperms</a>, the
+              <a href="https://doi.org/10.1111/jse.70096">Angiosperm Phylogeny Group classification</a>
+              and the
+              <a href="https://pubmed.ncbi.nlm.nih.gov/33607033/"
+                >fungal genome study by Li and colleagues</a
+              >.
+            </li>
+            <li>
+              For animals, see research on
+              <a href="https://pubmed.ncbi.nlm.nih.gov/31288696/">animal phyla</a>,
+              <a href="https://www.nature.com/articles/nature08742">arthropods</a>,
+              <a href="https://pubmed.ncbi.nlm.nih.gov/40014700/">molluscs</a>,
+              <a href="https://pubmed.ncbi.nlm.nih.gov/28683774/">bony fishes</a>,
+              <a href="https://www.nature.com/articles/s41586-024-07323-1">birds</a>,
+              <a href="https://pubmed.ncbi.nlm.nih.gov/37104581/">placental mammals</a> and
+              <a href="https://pubmed.ncbi.nlm.nih.gov/40128107/">big cats</a>.
+            </li>
+          </ul>
+          <h2>Names, images and credits</h2>
+          <p>
+            The Global Biodiversity Information Facility (GBIF) supplies the linked taxon records, orders
+            and families where a species match is available. A record can be a synonym or have a
+            different classification. Common names include descriptions for organisms without a widely
+            used English name. Each species also links to an overview for further reading. The
+            <a href="tree.txt">tree outline</a> and <a href="records.json">image and name records</a> are
+            available for inspection.
+          </p>
+          <p>
+            The images come from Wikimedia Commons. They include photographs, microscopy and natural
+            history illustrations. Some micrographs use added colour. Select an image in the notes for
+            the full frame, creator, licence and original file. Images have been resized and converted to
+            WebP. The circular views crop them for display. Each retains its stated licence, including
+            the same terms for any share-alike adaptation.
+            <button class="link" id="credits">View all image credits</button>.
+          </p>
+          <p>
+            The illustrated trees of
+            <a href="https://usefulcharts.com/products/evolution-classification-of-life"
+              >Matt Baker at UsefulCharts</a
+            >
+            and his <a href="https://www.youtube.com/watch?v=ii4510LeRXo">video series</a> inspired this
+            independent atlas. The lettering uses <a href="fonts/OFL.txt">EB Garamond</a>.
+          </p>
+        </article>
+      </details>
+      <div class="byline">
+        <a href="https://www.davidpeterwallisfreeborn.com/">David Freeborn</a
+        ><a href="https://github.com/DavidFreeborn/all-life">Source on GitHub</a>
+      </div>
+    </footer>
+    <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  </body>
+</html>

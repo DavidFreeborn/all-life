@@ -6,17 +6,22 @@
     <title>The Tree of Life · An illustrated atlas of evolution</title>
     <meta
       name="description"
-      content="Trace the ancestry of living and extinct species. Explore an illustrated tree, find fossils and compare two species back to their last shared branch."
+      content="Trace the ancestry of living and extinct species. Zoom into a branch to see its members, or compare two species to find where their branches meet."
     />
     <meta name="author" content="David Freeborn" />
     <meta name="theme-color" content="#112e31" />
     <link rel="canonical" href="https://davidfreeborn.github.io/all-life/" />
     <meta property="og:title" content="The Tree of Life" />
+    <meta property="og:url" content="https://davidfreeborn.github.io/all-life/" />
     <meta
       property="og:description"
-      content="Explore the evolutionary tree of living and extinct species and trace their shared ancestry."
+      content="Trace the ancestry of living and extinct species and see where their branches meet."
     />
     <meta property="og:image" content="https://davidfreeborn.github.io/all-life/preview.png" />
+    <meta
+      property="og:image:alt"
+      content="The illustrated tree branches from Life to groups including bacteria, plants, fungi and animals."
+    />
     <meta property="og:type" content="website" />
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
     <link
@@ -34,7 +39,7 @@
       crossorigin
     />
     <link rel="preload" href="previews/0.webp" as="image" />
-    <link rel="stylesheet" href="style.css?v=7" />
+    <link rel="stylesheet" href="style.css?v=8" />
     <link rel="stylesheet" href="plates.css" />
     <link rel="stylesheet" href="details.css?v=4" />
     <link rel="stylesheet" href="ancestry.css?v=4" />
@@ -64,7 +69,7 @@
     <script defer src="collection.js?v=7"></script>
     <script defer src="map.js?v=7"></script>
     <script defer src="motion.js?v=7"></script>
-    <script defer src="app.js?v=7"></script>
+    <script defer src="app.js?v=8"></script>
   </head>
   <body>
     <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -182,14 +187,99 @@
       </nav>
     </main>
     <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+    <template id="exploring">
+      <article class="guideText">
+        <h3>Follow the kingfisher</h3>
+        <p>
+          On the opening chart, trace the kingfisher’s branch back towards <b>Life</b>. The kingfisher belongs
+          to every group you pass, including birds, vertebrates and animals.
+        </p>
+        <p>
+          Select a coloured circle to explore a group. Try
+          <button class="link" data-do="travel/birds">Birds</button>. It becomes the root of a new chart.
+          Select <b>Birds</b> again to read about the group.
+        </p>
+        <h3>Find more species</h3>
+        <p>
+          The tree shows a few examples from each group. Scroll or pinch to zoom in on <b>Birds</b>. Smaller
+          branches appear first. Keep zooming to see portraits of all the birds in the atlas.
+        </p>
+        <p>
+          Zoom in on a portrait to see that species among its relatives. To open the collection for the whole
+          chart, press <b>+</b> a few times.
+        </p>
+        <div class="actions">
+          <button data-do="collection/life">All species</button>
+          <button data-do="collection/mammals">Mammals</button>
+          <button data-do="collection/frogs">Frogs and toads</button>
+        </div>
+        <p>
+          Drag the pictures to move around. In a large collection, the white rectangle on the small map shows
+          where you are. Drag it to travel further. Zoom out to return to the tree.
+        </p>
+        <p>
+          <b>Browse</b> lists species in the current group. <b>Search</b> looks across the whole atlas.
+          <b>Back</b> retraces your steps. <b>All life</b> returns to the opening chart.
+        </p>
+        <h3>Names and relatives</h3>
+        <p>
+          Point to a portrait or use <b>Tab</b>. The names below the chart show part of that species’ lineage,
+          the path back through its ancestors. Select the portrait for notes and <b>Full lineage</b>.
+        </p>
+        <p>
+          <b>Main ranks</b> shows levels of classification such as family and class.
+          <b>All branches</b> follows the forks in the tree. A clade includes an ancestor and all its
+          descendants. Mammals form a clade with the rank of class. Many clades have no formal rank.
+        </p>
+        <p>
+          In <b>Relatives</b>, each species appears once, at the closest fork it shares with your selection.
+          In the notes, <b>See with relatives</b> opens a group of portraits. Select the picture in the notes
+          for the full image, credit and licence.
+        </p>
+        <p>
+          A dagger (†) marks an extinct species or a group whose members here are all extinct. The
+          <b>Living species</b> filter includes every species without that mark, even if its status is
+          unknown.
+        </p>
+        <h3>Compare two species</h3>
+        <p>
+          The kingfisher and <i>T. rex</i> are both dinosaurs. Which smaller group do they share? Choose the
+          first pair below to find out, or use <b>Compare</b> to choose your own pair by name or portrait.
+        </p>
+        <div class="guideExamples"></div>
+        <p>
+          <b>Highlight on tree</b> shows where the two paths meet. <b>Trace both lineages</b> lists the groups
+          along each path. The two species may share a more recent ancestor than the tree can show.
+        </p>
+        <h3>Keyboard controls</h3>
+        <p>
+          Press <b>/</b> to search, <b>+</b> or <b>−</b> to zoom and the arrow keys to move.
+          <b>Home</b> restores the opening chart. <b>Escape</b> closes an open panel.
+        </p>
+        <div class="actions">
+          <button class="primary" data-do="methods">Sources and methods</button>
+        </div>
+        <p class="guideLinks">
+          <a href="https://www.davidpeterwallisfreeborn.com/fun/">Back to Interactive Tools</a>
+          <a href="https://github.com/DavidFreeborn/all-life">Source on GitHub</a>
+        </p>
+      </article>
+    </template>
     <template id="method">
       <article>
         <h3>Reading the tree</h3>
         <p>
-          Follow a portrait back towards the root. Each named circle along the way is a group that contains
-          that species. A kingfisher belongs to the birds, which are one branch of the dinosaurs. Both belong
-          to the reptiles. Colours help the eye follow a branch. They have no taxonomic rank.
+          The kingfisher is a bird. Birds are one branch of the dinosaurs, and dinosaurs are one branch of the
+          reptiles. You can follow these relationships back towards the root of the tree. Colours help you
+          follow a branch. They tell you nothing about its age, rank or number of species.
         </p>
+        <p>
+          A fork marks a shared ancestor. Where three or more branches meet, the tree leaves the order of
+          their separation open. The evidence may be incomplete, studies may disagree or the drawing may omit
+          some of the smaller forks. The length and angle of a branch make room for the names. You cannot use
+          them to date a split.
+        </p>
+        <h3>Names and ranks</h3>
         <p>
           A <a href="https://openstax.org/books/concepts-biology/pages/12-key-terms">clade</a> includes an
           ancestor and all its descendants. Domain, kingdom, phylum, class, order, family and genus are
@@ -200,29 +290,35 @@
           traditional rank. The path below the chart shows the rank where one is available.
         </p>
         <p>
-          Each drawing shows a selection of species and branches. Zoom into a group to see all its illustrated
-          species. Each heading names the closest group in this tree that contains all the portraits below it,
-          up to the next heading in that column. A large group can span several sets of portraits. The space
-          between pictures has no evolutionary scale. A group’s count includes every illustrated species in
-          its subgroups. Adding the count for birds to the count for reptiles would count each bird twice.
-        </p>
-        <p>
           The chart uses short names where possible. The notes give the scientific name. For branches without
           a formal name here, a plus sign joins the names of two descendants. Read the pair as the smallest
           group on this tree that contains both. This shorthand follows the idea of a
-          <a href="https://www.phylonames.org/code/articles/9">minimum clade</a>. The lineage view separates
-          the main taxonomic ranks from intermediate groups and branches without a formal rank. Ranks can
-          differ between classifications. We use Open Tree, the Paleobiology Database and the source records
-          for individual species. We leave a branch unranked when the proposed rank conflicts with the species
-          names or with other ranks along that branch.
+          <a href="https://www.phylonames.org/code/articles/9">minimum clade</a>.
         </p>
         <p>
-          A fork represents shared ancestry. Where three or more branches meet, their relative order is left
-          open. This can reflect a gap in the evidence, disagreement among studies or a decision to simplify
-          the drawing. The angle and length of a line make room for names and carry no information about
-          evolutionary time.
+          Classifications sometimes assign different ranks to the same group. We use Open Tree, the
+          Paleobiology Database and the records for individual species. We leave a branch unranked if a
+          proposed rank conflicts with the species names or with other ranks on that branch.
         </p>
-        <h2>What does a comparison tell us?</h2>
+        <p>
+          In <b>Full lineage</b>, <b>Main ranks</b> shows the species’ classification.
+          <b>All branches</b> traces its path through the tree, including intermediate groups and those
+          without a rank. A family with only one species in the atlas can appear in the classification even
+          though there is no fork to draw.
+        </p>
+        <h3>Portraits and species counts</h3>
+        <p>
+          The opening chart shows a selection of species. Zoom into a group to see all its portraits. Each
+          heading applies to the pictures below it, down to the next heading in the same column. It names the
+          smallest group in the tree that contains them all. A large group can span several sets of pictures.
+          To see how closely two species are related, follow their branches in the tree. The space between
+          portraits has no evolutionary scale.
+        </p>
+        <p>
+          Each group’s total includes the species in all its subgroups. For example, the count for reptiles
+          already includes the birds. Adding the two figures would count every bird twice.
+        </p>
+        <h3>What does a comparison tell us?</h3>
         <p>
           The last common ancestor of two species is the most recent ancestral population from which both
           descend. The atlas finds the smallest group on its tree that contains both species. For a
@@ -233,30 +329,31 @@
           Extinct species appear at the tips of branches. A fossil on a neighbouring branch can preserve
           evidence about an ancestor’s anatomy even when the fossil species itself left no living descendants.
           A dagger (†) marks a species recorded as extinct, or a group in which every included species carries
-          that mark. The Living filter includes all other species in the atlas. Some have no recorded status,
-          so inclusion alone cannot confirm that a species survives today.
+          that mark. The <b>Living species</b> filter includes all other species in the atlas. Some have no
+          recorded status, so inclusion alone cannot confirm that a species survives today.
         </p>
         <p>
           For selected forks, the notes give an age estimate or a minimum age, with a link to the evidence. A
-          fossil can establish that a group already existed by a particular date. A molecular clock estimates
-          when lineages separated by comparing changes in their DNA and calibrating the rate of change against
-          other evidence. Estimates depend on the data and the model. Fossil intervals give the ages assigned
-          to finds. They cannot establish the exact dates when a species arose or died out.
+          fossil can establish that a group already existed by a particular date. The dates given for fossils
+          describe the finds themselves. A species may have appeared earlier or survived longer.
         </p>
-
-        <h2>Coverage and classification</h2>
         <p>
-          This edition shows <strong id="num"></strong> illustrated species, including 65 marked extinct.
-          Counts describe the selection here. The availability of photographs favours conspicuous species in
-          places where people often record wildlife. The accompanying
+          A molecular clock uses differences in DNA to estimate when two lineages separated. Researchers use
+          other evidence to estimate the rate at which those differences accumulated. The date depends on the
+          data and the model they use.
+        </p>
+        <h3>Which species are included?</h3>
+        <p>
+          This edition includes portraits of <strong id="num"></strong> species, of which
+          <span id="extinctTotal"></span> are marked extinct. Species that are easy to spot and live in places
+          where people often photograph wildlife are more likely to appear. The accompanying
           <a href="https://github.com/DavidFreeborn/all-life#sources-and-rebuilding">name index</a> includes
           many more organisms for which we lack a suitable picture.
         </p>
         <p>
-          The illustrated branches follow published studies of evolutionary relationships. The catalogue adds
-          species using named groups from two classifications. A name in a classification is often the best
-          available guide to where a species belongs. Many such placements have yet to be tested in a study of
-          the species themselves.
+          The original branches follow published studies of evolutionary relationships. For many species added
+          later, a published classification is the best guide to where they belong. Researchers have yet to
+          test many of these placements by studying the species themselves.
         </p>
         <ul>
           <li>
@@ -288,7 +385,7 @@
           tell us how many species have lived on Earth. Viruses fall outside the scope of this tree of
           cellular life.
         </p>
-        <h2>Common descent and the limits of a tree</h2>
+        <h3>Common descent and the limits of a tree</h3>
         <p>
           The tree follows the two-domain view of cellular ancestry. Eukaryotes, the organisms whose cells
           typically contain a nucleus, descend from within the archaeal lineage. Their mitochondria descend
@@ -300,7 +397,7 @@
           ancient interbreeding complicates the history of lions, leopards and jaguars. Their branches meet at
           one junction here, leaving the order of the splits open.
         </p>
-        <h2>Sources for the branches</h2>
+        <h3>Sources for the branches</h3>
         <ul>
           <li>
             For microbes and early cell evolution, see the
@@ -345,7 +442,7 @@
             <a href="https://www.nature.com/articles/nature12886">Neanderthals</a>.
           </li>
         </ul>
-        <h2>Names, images and credits</h2>
+        <h3>Names, images and credits</h3>
         <p>
           For the original entries, the Global Biodiversity Information Facility (GBIF) supplies the linked
           taxon records, orders and families where a species match is available. A record can be a synonym or
@@ -381,8 +478,8 @@
           independent atlas. The lettering uses <a href="fonts/OFL.txt">EB Garamond</a>.
         </p>
 
-        <p>
-          <a href="https://www.davidpeterwallisfreeborn.com/fun/">Back to Interactive Tools</a> ·
+        <p class="guideLinks">
+          <a href="https://www.davidpeterwallisfreeborn.com/fun/">Back to Interactive Tools</a>
           <a href="https://github.com/DavidFreeborn/all-life">Source on GitHub</a>
         </p>
       </article>

@@ -578,35 +578,12 @@ function guide(methods = false) {
   if (methods) {
     dialog("Sources and methods", $("method").innerHTML, "", () => guide());
     $("num").textContent = fmt(tips.length);
+    $("extinctTotal").textContent = fmt(extinct.length);
     return;
   }
-  dialog(
-    "Exploring the tree",
-    '<article class="guideText"><h3>Follow a branch</h3>' +
-      "<p>Start with the kingfisher and trace its line back towards <b>Life</b>. Follow it through <b>Birds</b>, <b>Vertebrates</b> and <b>Animals</b>. The kingfisher belongs to all three groups.</p>" +
-      "<p>Point to a picture or reach it with Tab to see its lineage below the chart. Select a picture for species notes. Select the image in the notes for the full frame, credit and licence.</p>" +
-      "<h3>Look closer</h3><p>Scroll or pinch over a group. First the smaller branches appear. Keep going to see every species in that group arranged by relationship. Zoom over a portrait to keep that species in view among its relatives.</p>" +
-      "<p>Use <b>+</b> to open the whole collection for the current chart. Drag the pictures or move the white rectangle on the little map below them. Zoom out to return to the tree.</p>" +
-      '<div class="actions">' +
-      btn("collection/life", "All species") +
-      btn("collection/mammals", "Mammals") +
-      btn("collection/frogs", "Frogs and toads") +
-      "</div>" +
-      "<p>Select a coloured circle to open a chart of that group. Select the chart’s root for its notes. <b>Back</b> retraces your steps. <b>All life</b> returns to the overview.</p>" +
-      "<p><b>Browse</b> lists the species in the current group. <b>Search</b> covers the entire collection.</p>" +
-      "<h3>Read the lineage</h3><p>A clade includes an ancestor and all its descendants. Some clades have a traditional rank, such as class or family. Mammals form a clade with the rank of class. In the notes, <b>Full lineage</b> gives the main ranks and <b>All branches</b> fills in the groups between them.</p>" +
-      "<p>A dagger (†) marks an extinct species or a branch whose members here are all extinct. In <b>Browse</b>, the <b>Living species</b> filter includes every species without that mark. Records can be incomplete.</p>" +
-      "<h3>Compare two species</h3><p>Choose two species by name or select their portraits on the tree. Follow their paths back to the closest group they share. A larger group can include relatives whose precise relationship remains unknown.</p>" +
-      exampleHTML() +
-      '<h3>Keyboard controls</h3><p>Press / to search, + or − to zoom, the arrow keys to move and Home to see the whole tree. Escape closes an open panel.</p><div class="actions">' +
-      btn("methods", "Sources and methods", "primary") +
-      '</div><p class="minor">' +
-      link("https://www.davidpeterwallisfreeborn.com/fun/", "Back to Interactive Tools") +
-      " · " +
-      link("https://github.com/DavidFreeborn/all-life", "Source on GitHub") +
-      "</p></article>",
-    "compact",
-  );
+  const article = $("exploring").content.firstElementChild.cloneNode(true);
+  article.querySelector(".guideExamples").innerHTML = exampleHTML();
+  dialog("Exploring the tree", article.outerHTML, "compact");
 }
 function exampleHTML() {
   return examples

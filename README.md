@@ -2,29 +2,35 @@
 
 [Explore the atlas](https://davidfreeborn.github.io/all-life/) · [Follow the frogs](https://davidfreeborn.github.io/all-life/#frogs) · [Find Stuart’s robber frog](https://davidfreeborn.github.io/all-life/#craugastor-xucanebi)
 
-Follow the ancestry of living and extinct organisms and see where two lineages meet. Try [a kingfisher and a tyrannosaur](https://davidfreeborn.github.io/all-life/#compare/tyrannosaurus-rex/alcedo-atthis), [a human and a Neanderthal](https://davidfreeborn.github.io/all-life/#compare/homo-sapiens/homo-neanderthalensis) or [a mammoth and an Asian elephant](https://davidfreeborn.github.io/all-life/#compare/mammuthus-primigenius/elephas-maximus).
+Trace the ancestry of living and extinct species and see where their branches meet. Try [a kingfisher and a tyrannosaur](https://davidfreeborn.github.io/all-life/#compare/tyrannosaurus-rex/alcedo-atthis), [a human and a Neanderthal](https://davidfreeborn.github.io/all-life/#compare/homo-sapiens/homo-neanderthalensis) or [a mammoth and an Asian elephant](https://davidfreeborn.github.io/all-life/#compare/mammuthus-primigenius/elephas-maximus).
 
-[![A rooted tree with named groups and representative species, from bacteria to mammals](preview.png)](https://davidfreeborn.github.io/all-life/)
+[![The tree branches from Life to groups including bacteria, plants, fungi and animals](preview.png)](https://davidfreeborn.github.io/all-life/)
 
-## Exploring
+## Exploring the tree
 
-Start at the kingfisher. Follow its branch through **Birds** and **Reptiles** towards **Life**. Each named circle on the way is a group the kingfisher belongs to. At a fork, two or more branches share an ancestor.
+Start with the kingfisher on the opening chart and trace its branch back towards **Life**. Each named circle along the way is a group the kingfisher belongs to, including birds, vertebrates and animals. The chart leaves out some of the smaller forks to make room for names, especially on a phone.
 
-Scroll or pinch over a group. Smaller branches and names appear first. Keep zooming to see the portraits of every species in the group. Zoom over an individual portrait to follow that species into a collection of its relatives. Point to any picture to see its lineage.
+Select a coloured circle to open a chart of that group. Try [Mammals](https://davidfreeborn.github.io/all-life/#mammals) and follow the branches that lead to a platypus, a koala and a whale. Select **Mammals** again at the root of the chart to read about the group.
 
-Use **+** to explore the entire collection for the current chart. Drag the pictures or use the little map below them to travel further. Its white rectangle shows the area in view. Zoom out to return to the branches. **Back** retraces your steps and **All life** restores the overview. Older links to either layout still open the corresponding group or species.
+### Finding more species
 
-Select a coloured circle to open a chart for that group. Try [Mammals](https://davidfreeborn.github.io/all-life/#mammals) and follow the branches that lead to a platypus, a koala and a whale. Select the root of the current chart for group notes. Select a portrait for species notes, then the photograph in the notes for the full frame, creator and licence.
+The tree shows examples. Scroll or pinch to zoom in on a group. Smaller branches and names appear first. Keep zooming to see the group’s full collection of portraits. Zoom in on a portrait to keep that species in view among its relatives.
 
-Point to a species or use Tab to see its lineage along the bottom of the chart. Even a family with only one illustrated genus has a place in that path. Try [the genus *Craugastor*](https://davidfreeborn.github.io/all-life/#frogs~Neobatrachia~Hyloidea~Craugastoridae~Craugastorinae~Craugastor), which includes 16 species in this collection.
+Press **+** a few times to see the collection for the whole chart. Drag the pictures to move around. In a large collection, the white rectangle on the small map shows where you are. Drag it to travel further. Zoom out to return to the tree. **Back** retraces your steps and **All life** returns to the opening chart. Older links to either layout still open the corresponding group or species.
 
-The opening drawing shows examples. The [complete collection](https://davidfreeborn.github.io/all-life/#collection/life) has one place for each illustrated species. Within a column, each heading names the closest group shared by the pictures below it, up to the next heading. Large groups can occupy several sets of pictures. Distance between pictures has no evolutionary scale.
+Try [the complete collection](https://davidfreeborn.github.io/all-life/#collection/life), [the mammals](https://davidfreeborn.github.io/all-life/#collection/mammals) or [Stuart’s robber frog among its relatives](https://davidfreeborn.github.io/all-life/#collection/frogs/craugastor-xucanebi). Each heading applies to the pictures below it, down to the next heading in that column. It names the smallest group in the tree that contains them all. Large groups can span several sets of pictures. The distance between pictures has no evolutionary scale.
 
-Open [Stuart’s robber frog among its relatives](https://davidfreeborn.github.io/all-life/#collection/frogs/craugastor-xucanebi) or [the mammals collection](https://davidfreeborn.github.io/all-life/#collection/mammals). From a species entry on the tree, **See with relatives** opens its picture in a group. **Search** covers the full collection.
+**Search** covers the whole atlas. **Browse** lists species in the current group. You can filter the list by branch and by living or extinct species. The **Living species** filter includes all species without a recorded extinction here, even those whose status is unknown. Copy the address to share a filtered page, such as [extinct species](https://davidfreeborn.github.io/all-life/#list/life/0/1). The link button in a group’s notes shares the notes themselves, as in [Caniformia](https://davidfreeborn.github.io/all-life/#notes/dogsplus?tree).
 
-**Browse** lets you filter the photographic index by branch and by living or extinct species. The Living filter includes all species without a recorded extinction here. Some records are incomplete, so this filter alone cannot establish whether a species survives. Copy the address to share a filtered page, such as [extinct species](https://davidfreeborn.github.io/all-life/#list/life/0/1). The link button in a group’s notes shares the notes themselves, as in [Caniformia](https://davidfreeborn.github.io/all-life/#notes/dogsplus?tree).
+### Names and relatives
 
-**Full lineage** shows the main taxonomic ranks first. **All branches** includes intermediate groups and unranked branches. **Relatives** counts each species at the nearest branch it shares with your selection. For example, a person and a bonobo meet at a closer fork than a person and a gorilla. The gorilla branch excludes the bonobos you have already seen.
+Point to a portrait or use **Tab** to see part of its lineage below the chart. Select the portrait to open the species notes. **See with relatives** takes you from the tree to a group of portraits. Select the picture in the notes for the full image, credit and licence.
+
+In **Full lineage**, **Main ranks** shows the species’ classification. **All branches** follows the forks in the tree, including intermediate groups and those without a rank. A family can appear in the classification even if it has only one illustrated genus. Try [the genus *Craugastor*](https://davidfreeborn.github.io/all-life/#frogs~Neobatrachia~Hyloidea~Craugastoridae~Craugastorinae~Craugastor), which includes 16 species in this collection.
+
+**Relatives** counts each species once, at the closest fork it shares with your selection. For example, humans share a more recent ancestor with bonobos than with gorillas. If you select a human, the atlas counts bonobos at the closer fork and leaves them out of the total at the fork we share with gorillas.
+
+### Comparing two species
 
 **Compare** accepts two species chosen by name or on the tree. **Highlight on tree** marks their portraits A and B, traces their branches in blue and orange and identifies the shared group in green. **Trace both lineages** shows the named groups along both paths and back to the root.
 

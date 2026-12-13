@@ -440,6 +440,14 @@ article h3 {
 article h3:first-child {
   margin-top: 0;
 }
+.guideLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 22px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
 .link {
   font: inherit;
   text-decoration: underline;

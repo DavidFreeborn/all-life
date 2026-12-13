@@ -2,6 +2,66 @@
 const pw = require(process.env.PW_PATH || "playwright"),
   assert = require("node:assert/strict");
 const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() + "/index.html").href;
+
+// Buttons are round. Their rectangular corners can overlap even when the
+// actual portraits have plenty of clearance. Measure the visible text of
+// each caption independently of any hidden scientific name.
+function inspectPoster() {
+  const marks = [],
+    bad = [];
+  const plotBox = plot.getBoundingClientRect();
+  function measure(key, rect, isCircle = false) {
+    if (rect.width < 1 || rect.height < 1) return;
+    const item = {
+      key,
+      l: rect.left,
+      r: rect.right,
+      t: rect.top,
+      b: rect.bottom,
+      x: rect.x + rect.width / 2,
+      y: rect.y + rect.height / 2,
+      radius: isCircle ? rect.width / 2 : 0,
+    };
+    if (
+      item.l < plotBox.left - 1 ||
+      item.r > plotBox.right + 1 ||
+      item.t < plotBox.top - 1 ||
+      item.b > plotBox.bottom + 1
+    )
+      bad.push("clip " + key);
+    marks.push(item);
+  }
+  for (const [n, p] of active) {
+    if (p.el.inert) continue;
+    measure(n.id, p.el.getBoundingClientRect(), true);
+    if (
+      !n.leaf ||
+      !p.cap.firstChild ||
+      !p.cap.getBoundingClientRect().width ||
+      getComputedStyle(p.cap).visibility === "hidden" ||
+      +getComputedStyle(p.cap).opacity < 0.3
+    )
+      continue;
+    const range = document.createRange();
+    range.selectNodeContents(p.cap.firstChild);
+    for (const rect of range.getClientRects()) measure(n.id + " caption", rect);
+  }
+  for (let i = 0; i < marks.length; i++)
+    for (let j = i + 1; j < marks.length; j++) {
+      let a = marks[i],
+        b = marks[j];
+      if (a.key.split(" ")[0] === b.key.split(" ")[0]) continue;
+      if (b.radius) [a, b] = [b, a];
+      const overlap = b.radius
+        ? a.radius + b.radius - Math.hypot(a.x - b.x, a.y - b.y)
+        : a.radius
+          ? a.radius - Math.hypot(Math.max(0, b.l - a.x, a.x - b.r), Math.max(0, b.t - a.y, a.y - b.b))
+          : Math.min(a.r - b.l, b.r - a.l, a.b - b.t, b.b - a.t);
+      if (overlap > 1) bad.push(a.key + " vs " + b.key + " " + overlap.toFixed(1));
+    }
+  return { w, h, id: scope.id, total: active.size, bad };
+}
+
 (async () => {
   const engine = process.env.ENGINE || "chromium";
   const browser = await pw[engine].launch(
@@ -32,8 +92,14 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     console.log(engine, report);
     assert(report[0] === report[4] && report[0] > 45500);
     const click = (s) => p.locator(s).first().click();
-    const wait = () => p.waitForFunction(() => !flight);
-    const snap = () => p.evaluate(() => JSON.stringify(cam));
+    const wait = () => p.waitForFunction(() => !flight && !$("pins").getAnimations().length);
+    const snap = () => p.evaluate(() => JSON.stringify([scope.id, cam.x, cam.y, cam.z]));
+    const pin = (id) => p.locator('.pin[data-id="' + id + '"]');
+    const into = async (id) => {
+      await pin(id).click();
+      await wait();
+      assert(await p.evaluate((id) => scope === names[id] && chart.root === scope && notes.hidden, id));
+    };
     const testImage = () =>
       p.waitForFunction(() => {
         const i = document.querySelector("#notes img");
@@ -42,14 +108,16 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     const close = () => p.keyboard.press("Escape");
     assert(await p.locator("#notes").isHidden());
     const before = await snap();
-    await click(".caption[data-id=insects]");
+    await into("insects");
+    const insectView = await snap();
+    await pin("insects").click();
     assert(await p.locator("#notes").isVisible());
     assert.equal(new URL(p.url()).hash, "#notes/insects?tree");
     assert.equal(await p.locator("#notes .copy").getAttribute("data-do"), "share/notes/insects");
-    assert.equal(await snap(), before);
+    assert.equal(await snap(), insectView);
     await click("#notes button.primary");
     await wait();
-    assert(await p.evaluate(() => cam.z > 1 && active.size > 2));
+    assert(await p.evaluate(() => scope === names.insects && notes.hidden && active.size > 2));
     let current = await snap();
     await click("#browse");
     await p.locator("#query").fill("butterfly");
@@ -58,28 +126,36 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     assert.equal(await snap(), current);
     await click("#back");
     await wait();
-    assert.equal(await snap(), before);
-    // Archaea includes Eukaryota. The row's own examples should open
-    // the much smaller portion of the tree that the visitor pointed to.
+    assert.equal(await snap(), insectView);
     await click("#whole");
     await wait();
-    await click(".pin[data-id=archaea]");
-    await wait();
-    assert(await p.evaluate(() => cam.z > 1 && navigationWindow?.size === 8 && scope === names.archaea));
-    const section = new URL(p.url()).hash;
-    assert.match(section, /^#archaea\?tree&from=/);
+    await into("archaea");
+    assert.equal(new URL(p.url()).hash, "#archaea?tree");
     await p.reload();
-    await p.waitForFunction(() => typeof navigationWindow !== "undefined" && navigationWindow?.size === 8);
+    await p.waitForFunction(() => scope?.id === "archaea" && chart.root === scope);
+    // The former chart used a section offset. An old link must still
+    // resolve to the named branch, even after the layout was replaced.
+    await p.goto(base + "#archaea?tree&from=19");
+    await p.waitForFunction(() => scope.id === "archaea");
     await click("#whole");
     await wait();
-    await click(".pin[data-id=insects]");
+    await into("mammals");
+    assert((await p.locator("#pins .portrait").count()) >= 40);
+    const mammals = await snap();
+    await into("primates");
+    await click("#back");
     await wait();
-    assert(await p.evaluate(() => scope === names.insects && notes.hidden && cam.z > 1));
+    assert.equal(await snap(), mammals);
     await click("#back");
     await wait();
     assert.equal(await snap(), before);
-    await click("#find");
+    await p.keyboard.press("/");
+    await p.waitForSelector("#query:focus");
     await p.locator("#query").fill("Human");
+    await p.keyboard.press("ArrowDown");
+    assert.equal(await p.locator("#results .entry:focus").getAttribute("data-do"), "find/homo-sapiens");
+    await p.keyboard.press("ArrowUp");
+    assert(await p.locator("#query").evaluate((q) => document.activeElement === q));
     await p.keyboard.press("Enter");
     await wait();
     await testImage();
@@ -104,7 +180,10 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     await click('[data-do^="both/"]');
     await wait();
     assert.equal(await p.locator(".pin.traced").count(), 2);
+    assert(await p.evaluate(() => scope === shared(...highlight) && chart.pair.length === 2));
     await click("[data-do=clear]");
+    await wait();
+    assert.equal(await p.locator(".pin.traced").count(), 0);
     const id = await p.evaluate(() => tips.find((n) => n.field > 2000 && n.im).id);
     const sci = await p.evaluate((id) => names[id].sci, id);
     await click("#find");
@@ -136,19 +215,20 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     const r = await p.locator('.pin[data-id="homo-sapiens"]').boundingBox();
     await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
     await p.mouse.wheel(0, -150);
-    await p.waitForTimeout(400);
+    await p.waitForFunction(() => cam.z > 0 && !flight);
     const a = await p.evaluate(() => cam.z);
     await p.mouse.wheel(0, -150);
-    await p.waitForTimeout(400);
+    await p.waitForFunction((a) => cam.z > a && !flight, a);
     const b = await p.evaluate(() => cam.z);
     console.log("Scale", a, b);
     assert(a > 0 && b > a);
     await p.mouse.wheel(0, 150);
-    await p.waitForTimeout(400);
-    assert(await p.evaluate((z) => cam.z < z, b));
+    await p.waitForFunction((b) => cam.z < b && !flight, b);
     await p.keyboard.press("Home");
     await wait();
-    for (let [width, height] of [
+    const layoutProblems = [];
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    for (const [width, height] of [
       [1440, 900],
       [1280, 720],
       [1024, 768],
@@ -158,50 +238,41 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
       [844, 390],
     ]) {
       await p.setViewportSize({ width, height });
-      for (let mode of ["tree", "circle"]) {
-        await p.goto(base + "#life?" + mode);
-        await wait();
-        await p.waitForTimeout(70);
-        const checks = await p.evaluate(() => {
-          const rects = [],
-            bad = [];
-          for (const pin of document.querySelectorAll(".pin")) {
-            if (pin.closest("[inert]")) continue;
-            for (const el of [pin, pin.parentNode.querySelector(".caption")]) {
-              const r = el.getBoundingClientRect();
-              if (
-                r.x < -0.5 ||
-                r.right > innerWidth + 0.5 ||
-                r.y < plot.offsetTop - 1 ||
-                r.bottom > plot.offsetTop + h + 1
-              )
-                bad.push("clipped " + pin.dataset.id);
-              for (const [s, id] of rects)
-                if (
-                  id !== pin.dataset.id &&
-                  r.x < s.right &&
-                  r.right > s.left &&
-                  r.y < s.bottom &&
-                  r.bottom > s.top
-                )
-                  bad.push("overlap " + pin.dataset.id + "/" + id);
-              rects.push([r, pin.dataset.id]);
-            }
-          }
-          for (const n of landmarks) if (!active.has(n)) bad.push("missing " + n.id);
-          return [document.body.scrollWidth, document.body.scrollHeight, active.size, bad];
-        });
-        console.log(width, mode, ...checks);
-        assert.deepEqual(checks[3], []);
-        assert(checks[2] >= 4);
-        assert(checks[0] <= width && checks[1] <= height);
+      await p.waitForFunction(
+        ([x, y]) => w === x && h === plot.clientHeight && innerHeight === y,
+        [width, height],
+      );
+      for (const id of ["life", "mammals"]) {
+        await p.goto(base + "#" + id + "?tree");
+        await p.waitForFunction((id) => scope.id === id && cam.z === 0 && !flight, id);
+        const checks = await p.evaluate(inspectPoster);
+        console.log(width, height, id, checks.total, checks.bad.length);
+        if (checks.bad.length) layoutProblems.push([width, height, id, checks.bad.slice(0, 6)]);
+        assert(checks.total >= 4);
+        assert(
+          await p.evaluate(
+            () =>
+              document.body.scrollWidth <= innerWidth &&
+              document.body.scrollHeight <= innerHeight &&
+              active.has(scope) &&
+              [...chart.points].every(([n, p]) => p.reveal !== undefined || active.has(n)),
+          ),
+        );
       }
     }
     await p.setViewportSize({ width: 1280, height: 800 });
-    await p.emulateMedia({ reducedMotion: "reduce" });
     await p.goto(base + "#life?tree");
-    await p.waitForFunction(() => !flight && w === 1280 && cam.z === 0);
-    const mammal = p.locator(".caption[data-id=synapsids]");
+    await p.waitForFunction(() => !flight && w === 1280 && cam.z === 0 && scope === life);
+    const mammal = pin("mammals");
+    await mammal.hover();
+    await pin("escherichia-coli").focus();
+    await p.keyboard.press("Enter");
+    assert.match(await p.locator("#trail").innerText(), /Escherichia coli/);
+    await close();
+    await mammal.focus();
+    await p.keyboard.press("Enter");
+    await p.waitForFunction(() => scope === names.mammals);
+    assert(await mammal.evaluate((el) => document.activeElement === el));
     await mammal.focus();
     await p.keyboard.press("Enter");
     assert(await p.locator("#notes:focus").count());
@@ -210,24 +281,33 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     assert(
       await p.evaluate(() => {
         window.dispatchEvent(new HashChangeEvent("hashchange", { newURL: here() + "#life?tree" }));
-        return cam.z === 0 && selection === names.synapsids && document.activeElement === notes;
+        return cam.z === 0 && selection === names.mammals && document.activeElement === notes;
       }),
     );
     await p.keyboard.press("Tab");
     assert(await p.locator("#notes .copy:focus").count());
     await close();
     assert(await mammal.evaluate((el) => document.activeElement === el));
+    await p.keyboard.press("=");
+    assert(await p.evaluate(() => cam.z > 0 && !flight));
+    const centre = await p.evaluate(() => ({ ...cam }));
+    await p.keyboard.press("ArrowRight");
+    await p.keyboard.press("ArrowDown");
+    assert(await p.evaluate((c) => cam.x > c.x && cam.y > c.y, centre));
+    await p.keyboard.press("Home");
+    assert(await p.evaluate(() => scope === life && cam.z === 0));
     await p.goto(base + "#notes/dogsplus?tree");
     await p.waitForSelector("#notes h2");
     assert.equal(await p.locator("#notes h2").textContent(), "Caniformia");
     assert.equal(await p.locator("#notes .naming small").textContent(), "Dog-like carnivorans");
-    const positions = () => p.evaluate(() => [...active.values()].map((p) => p.el.getBoundingClientRect().x));
+    const positions = () => p.evaluate(() => [...active.values()].map((p) => [p.n.id, p.x, p.y]));
     const pins = await positions();
     const clear = await p.evaluate(() => {
       const box = notes.getBoundingClientRect();
-      return [...active.values()]
-        .filter((p) => p.n.leaf)
-        .every((p) => p.el.getBoundingClientRect().left >= box.right);
+      const node = active.get(selection).el.getBoundingClientRect();
+      return (
+        node.left >= box.right || node.right <= box.left || node.top >= box.bottom || node.bottom <= box.top
+      );
     });
     assert(pins.length > 1 && clear);
     await close();
@@ -274,11 +354,17 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     await wait();
     await testImage();
     assert.equal(await p.evaluate(() => selection.id), "craugastor-xucanebi");
-    const parent = await p.evaluate(() => active.get(selection.up).cap.textContent);
-    assert.match(parent, /Craugastoridae/);
+    assert(await p.evaluate(() => scope === selection.up && active.has(selection) && active.has(scope)));
+    assert.match(await p.evaluate(() => scope.sci), /^Craugastor$/);
     const track = await p.locator("#trail").innerText();
     assert.match(track, /Craugastoridae[^]*Craugastorinae[^]*Craugastor[^]*xucanebi/);
+    await close();
+    await p.goto(base + "#notes/missing-clade?circle");
+    await p.waitForSelector("#dialogTitle");
+    assert.equal(await p.locator("#dialogTitle").innerText(), "Entry unavailable");
+    await close();
     assert.deepEqual(errors, []);
+    assert.deepEqual(layoutProblems, [], "Visible portraits and labels should fit the poster");
     console.log("Passed");
   } finally {
     await browser.close();

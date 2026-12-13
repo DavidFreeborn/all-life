@@ -24,7 +24,14 @@ let states = [],
   compareA;
 let usingKeyboard = false,
   notesOrigin;
-document.addEventListener("keydown", () => (usingKeyboard = true), true);
+document.addEventListener(
+  "keydown",
+  () => {
+    usingKeyboard = true;
+    if (hovered) markHover(null);
+  },
+  true,
+);
 document.addEventListener("pointerdown", () => (usingKeyboard = false), true);
 function clearHighlight() {
   highlight = null;
@@ -39,32 +46,18 @@ function showBoth(a, b) {
   hovered = null;
   highlight = [a, b];
   barKey = "";
-  navigationTarget = shared(a, b);
-  navigationWindow = null;
+
   framePair(a, b);
   writeHash("compare/" + a.id + "/" + b.id);
 }
 function framePair(a, b, now = false) {
-  // Solve for a scale at which both tips lie within the same screen.
-  let low = 0,
-    high = limit;
-  for (let j = 0; j < 24; j++) {
-    const z = (low + high) / 2;
-    measure(z);
-    if (Math.abs(pos(a.centre) - pos(b.centre)) < h * 0.49) low = z;
-    else high = z;
-  }
-  measure(low);
-  const i = coord((pos(a.centre) + pos(b.centre)) / 2);
-  geometry();
-  restore({ z: Math.max(0.001, low), i, a: 0.5 }, now ? 0 : 680);
+  changeChart(shared(a, b), null, [a, b], null, now);
 }
 function saveState() {
   const next = {
     ...cam,
     node: selection?.id,
-    target: navigationTarget?.id,
-    range: navigationTarget && navigationWindow,
+    first: chart.first?.id,
     scope: scope?.id,
     pair: highlight?.map((n) => n.id),
   };
@@ -94,18 +87,17 @@ function lineageBar(n, preview) {
     .join('<span class="turn" aria-hidden="true">›</span>');
 }
 function updateBar() {
-  const preview = !selection && !highlight && hovered;
-  const focal = selection || preview || (cam.z > 0 && aim?.n) || scope;
+  const preview = !highlight && (focusNode || hovered);
+  const focal = preview || selection || scope;
   const next = [focal?.id, !!preview, !!selection, !!states.length, cam.z === 0, w].join("|");
   $("less").disabled = cam.z < 0.001;
-  const band = bands.find((b) => cam.i <= b.hi);
-  $("more").disabled = cam.z > limit - 0.01 || (cam.z > 0.5 && band.step >= tipSpacing - 0.01);
+  $("more").disabled = cam.z > limit - 0.001;
   const scale = 2 ** cam.z;
   const indicator = (scale < 10 ? scale.toFixed(1).replace(/\.0$/, "") : fmt(Math.round(scale))) + "×";
   if ($("scale").textContent !== indicator) $("scale").textContent = indicator;
   if (barKey === next) return;
   barKey = next;
-  $("back").disabled = !states.length && !selection && cam.z === 0;
+  $("back").disabled = !states.length && !selection && cam.z === 0 && scope === life;
   if (highlight) {
     const [a, b] = highlight;
     $("trail").innerHTML =
@@ -115,17 +107,12 @@ function updateBar() {
   }
   $("trail").innerHTML =
     focal === life
-      ? "<span>" +
-        fmt(tips.length) +
-        ' species</span><span class="more">Scroll to zoom · Drag to move · Select a mosaic to explore</span>'
+      ? '<span class="total">' + fmt(tips.length) + " illustrated species</span>"
       : lineageBar(focal, preview);
 }
 
 function writeHash(id = route(), push = false) {
   let target = hashFor(id);
-  if (navigationWindow && navigationTarget?.id === id) {
-    target += "&from=" + order[navigationWindow.start].id + "&to=" + order[navigationWindow.end - 1].id;
-  }
   if (target !== location.hash) history[push ? "pushState" : "replaceState"]({}, "", target);
 }
 function closeModal() {
@@ -150,7 +137,14 @@ function hideNotes() {
   clearNotes();
   selection = null;
   const last = states.at(-1);
-  if (last && !last.node && last.i === cam.i && last.z === cam.z && last.a === cam.a) {
+  if (
+    last &&
+    !last.node &&
+    last.x === cam.x &&
+    last.z === cam.z &&
+    last.y === cam.y &&
+    last.scope === scope.id
+  ) {
     states.pop();
     savedTag = "";
   }
@@ -169,8 +163,7 @@ function back() {
   clearHighlight();
   const state = states.pop();
   savedTag = "";
-  navigationTarget = names[state?.target] || null;
-  navigationWindow = state?.range || null;
+
   if (!state) {
     whole(false);
     return;
@@ -179,12 +172,15 @@ function back() {
   selection = null;
   clearNotes();
   if (state.pair) highlight = state.pair.map((id) => names[id]);
-  restore({ z: state.z, i: state.i, a: state.a }, 350);
+  const next = { x: state.x, y: state.y, z: state.z };
+  if (scope.id !== state.scope || chart.first?.id !== state.first || highlight || chart.pair)
+    changeChart(names[state.scope], names[state.first], highlight, next);
+  else restore(next, 350);
   if (state.node) {
     showNotes(names[state.node]);
     writeHash();
   } else if (highlight) writeHash();
-  else writeHash(state.z === 0 ? "life" : state.scope);
+  else writeHash(state.scope);
   updateBar();
   if (state.library) {
     const v = state.library;
@@ -192,24 +188,24 @@ function back() {
   }
 }
 function whole(save = true) {
-  if (save && (cam.z > 0 || selection)) saveState();
+  if (save && (scope !== life || cam.z > 0 || selection || highlight)) saveState();
   closeModal();
   clearHighlight();
   stopPick();
   clearNotes();
   selection = null;
-  navigationTarget = null;
-  restore(homeCamera(), 470);
+  if (scope !== life || chart.pair) changeChart(life);
+  else restore(homeCamera(), 470);
   writeHash("life");
 }
-function travel(n, now = false, range = null) {
+function travel(n, now = false) {
   if (!now) saveState();
   closeModal();
   clearHighlight();
   stopPick();
   selection = null;
   clearNotes();
-  go(n, now, range);
+  go(n, now);
   if (n.leaf) showNotes(n);
   writeHash(n.id, !now);
 }
@@ -248,10 +244,11 @@ function readHash() {
     id = id.split("/")[1];
   const options = new URLSearchParams(opt);
 
+  scope = life;
+  chart = null;
   cam = homeCamera();
   clearNotes();
   selection = null;
-  navigationTarget = null;
   closeModal();
   clearHighlight();
   stopPick();
@@ -278,13 +275,7 @@ function readHash() {
   } else if (id && id !== "life") {
     const n = names[id];
     if (n?.kids) {
-      const a = names[options.get("from")],
-        b = names[options.get("to")];
-      const range =
-        !n.leaf && a?.leaf && b?.leaf && a.start <= b.start && contains(n, a) && contains(n, b)
-          ? { start: a.start, end: b.end, size: b.end - a.start }
-          : null;
-      travel(n, true, range);
+      travel(n, true);
     } else explainMissing();
   }
 }
@@ -298,7 +289,16 @@ function explainMissing() {
   );
 }
 const rankText = (n) => window.rankOf?.(n) || (n.leaf ? "Species" : "Group");
-const commonName = (n) => (line(n) ? '<small class="ordinary">' + esc(line(n)) + "</small>" : "");
+const descriptions = {
+  holo: "Animals and their single-celled relatives",
+  synapsids: "Mammals and extinct relatives such as Dimetrodon",
+  euarch: "Primates, rodents, rabbits, colugos and tree shrews",
+  opis: "The branches that include animals and fungi",
+};
+function commonName(n) {
+  const name = descriptions[n.id] || line(n) || familiarNames[n.id];
+  return name && name !== n.sci ? '<small class="ordinary">' + esc(name) + "</small>" : "";
+}
 const namesHTML = (n) => "<b>" + scientific(n) + "</b>" + commonName(n);
 function row(n, action = "find") {
   return btn(
@@ -350,7 +350,7 @@ function moreSources(n) {
 function showNotes(n) {
   selection = n;
   if (notes.hidden) {
-    notes.classList.add("west");
+    notes.classList.toggle("west", (active.get(n)?.x ?? w) > w / 2);
     notesOrigin = document.activeElement === document.body ? plot : document.activeElement;
   }
   const action = n.leaf
@@ -360,7 +360,7 @@ function showNotes(n) {
     ? n.extinct
       ? "Extinct species"
       : "Species"
-    : esc(rankText(n)) + " · " + fmt(n.size) + " species" + (n.extinct ? " · All extinct" : "");
+    : esc(rankText(n)) + " · " + fmt(n.size) + " illustrated species" + (n.extinct ? " · All extinct" : "");
   notes.innerHTML =
     '<div class="head"><strong>' +
     metadata +
@@ -553,11 +553,12 @@ function guide(methods = false) {
   dialog(
     "Exploring the tree",
     '<article class="guideText"><h3>Follow a branch</h3>' +
-      "<p>Read from left to right. Each fork connects groups that share an ancestor. A dotted line leads to examples of a group that branches further on the page. Its count includes the species in those smaller groups too.</p>" +
-      "<p>Scroll or pinch over a species to follow it as new portraits appear alongside it. Drag up or down to follow neighbouring branches. <b>Back</b> retraces your steps and <b>All life</b> returns to the whole tree.</p>" +
-      "<p>Point to a portrait to see its lineage along the bottom. A bracket brings several rows under one name. A group can appear again as more of its branches come into view.</p>" +
-      "<p>Select a mosaic to zoom into a group, or its name to open the notes. A single portrait opens the notes for one species. Select the picture in the notes to see it in detail with its credit and licence.</p>" +
-      "<h3>Read the names</h3><p>The scientific name comes first, followed by the common name where available. Genus and species names appear in italics. Two names joined by a plus sign identify the branch where those lineages meet.</p>" +
+      "<p>Start with the kingfisher and trace its line back towards <b>Life</b>. Follow it through <b>Birds</b>, <b>Vertebrates</b> and <b>Animals</b>. The kingfisher belongs to all three groups.</p>" +
+      "<p>Point to a picture or reach it with Tab to see its lineage below the chart. Select a picture for species notes. Select the image in the notes for the full frame, credit and licence.</p>" +
+      "<h3>Look closer</h3><p>Scroll or pinch to magnify the drawing. Smaller branches and names appear between the main ones. Drag to move around.</p>" +
+      "<p>Select a coloured circle to open a chart of that group. Select the chart’s root for its notes. <b>Back</b> retraces your steps. <b>All life</b> returns to the overview.</p>" +
+      "<p>The portraits are examples. <b>Browse</b> lists every illustrated species in the current group. <b>Search</b> covers the entire collection.</p>" +
+      "<h3>Read the lineage</h3><p>A clade includes an ancestor and all its descendants. Some clades have a traditional rank, such as class or family. Mammals form a clade with the rank of class. In the notes, <b>Full lineage</b> gives the main ranks and <b>All branches</b> fills in the groups between them.</p>" +
       "<p>A dagger (†) marks an extinct species or a branch whose members here are all extinct. In <b>Browse</b>, the <b>Living species</b> filter includes every species without that mark. Records can be incomplete.</p>" +
       "<h3>Compare two species</h3><p>Choose two species by name or select their portraits on the tree. Follow their paths back to the closest group they share. A larger group can include relatives whose precise relationship remains unknown.</p>" +
       exampleHTML() +
@@ -741,7 +742,7 @@ function showLibrary(g = life, mode = "browse", start = "", restoreView = null) 
         continue;
       if (term && !n.key.includes(term)) continue;
       const rank =
-        !term || n.first === term || n.sci.toLowerCase() === term
+        !term || n.first === term || n.sci.toLowerCase() === term || n.captions?.has(term)
           ? 0
           : n.sci.toLowerCase().startsWith(term)
             ? 1
@@ -823,10 +824,11 @@ function pick() {
   clearNotes();
   selection = null;
   picking = true;
+  $("trail").hidden = true;
   $("pick").hidden = false;
   $("pick").innerHTML =
     "<span>" +
-    (compareA ? "Compare " + scientific(compareA) + " with another species" : "Select the first species") +
+    (compareA ? "Compare with " + esc(speciesTitle(compareA)) : "Select the first species") +
     "</span>" +
     btn("again", "Search") +
     closeBtn("stop");
@@ -834,6 +836,7 @@ function pick() {
 }
 function stopPick() {
   picking = false;
+  $("trail").hidden = false;
   $("pick").hidden = true;
 }
 function compare(a, b, direct = false) {
@@ -971,7 +974,7 @@ document.addEventListener("click", (e) => {
       break;
     case "clear":
       clearHighlight();
-      render();
+      changeChart(scope);
       writeHash();
       break;
     case "duo":
@@ -1026,7 +1029,7 @@ document.addEventListener("keydown", (e) => {
     else if (selection) hideNotes();
     else if (highlight) {
       clearHighlight();
-      render();
+      changeChart(scope);
       writeHash();
     } else back();
   } else if (e.key === "/") $("find").click();
@@ -1034,7 +1037,10 @@ document.addEventListener("keydown", (e) => {
   else if (["=", "+", "-", "_"].includes(e.key)) step("=+".includes(e.key) ? 0.8 : -0.8);
   else if (e.key.startsWith("Arrow")) {
     checkpoint();
-    pan(["ArrowRight", "ArrowDown"].includes(e.key) ? 104 : -104);
+    pan(
+      e.key === "ArrowRight" ? 104 : e.key === "ArrowLeft" ? -104 : 0,
+      e.key === "ArrowDown" ? 104 : e.key === "ArrowUp" ? -104 : 0,
+    );
   } else return;
   e.preventDefault();
 });
@@ -1046,14 +1052,19 @@ window.addEventListener("hashchange", (event) => {
 });
 new ResizeObserver(() => {
   if (plot.clientWidth === w && plot.clientHeight === h) return;
-  // A rotation changes both the available space and the branch widths.
-  // Refit an explicit destination, leaving manual zoom and pan under the
-  // visitor's control.
-  if (!navigationTarget) setup();
-  else {
-    setup(false);
-    if (highlight) framePair(...highlight, true);
-    else go(navigationTarget, true, navigationWindow);
-  }
+  setup();
 }).observe(plot);
+$("pins").addEventListener("focusin", (e) => {
+  if (!usingKeyboard) return;
+  hovered = null;
+  focusNode = names[e.target.dataset.id];
+  render();
+});
+$("pins").addEventListener("focusout", () => {
+  if (!focusNode) return;
+  focusNode = null;
+  queueMicrotask(() => {
+    if (!focusNode) render();
+  });
+});
 readHash();

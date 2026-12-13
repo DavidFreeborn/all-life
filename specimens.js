@@ -1,6 +1,6 @@
 "use strict";
-// Each row introduces species from its own part of the tree. A branch with
-// its own row supplies its portraits there. Shorter displays take a prefix.
+// Preferred examples for a group. The chart also samples across branches
+// to include relatives that would be missed by popularity alone.
 const specimens = {
   bacteria:
     "escherichia-coli prochlorococcus-marinus caulobacter-crescentus streptomyces-griseus aliivibrio-fischeri bifidobacterium-longum thermus-aquaticus nostoc-commune deinococcus-radiodurans lactobacillus-acidophilus",

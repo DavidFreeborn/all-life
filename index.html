@@ -9,7 +9,7 @@
       content="Trace the ancestry of living and extinct species. Explore an illustrated tree, find fossils and compare two species back to their last shared branch."
     />
     <meta name="author" content="David Freeborn" />
-    <meta name="theme-color" content="#faf9f4" />
+    <meta name="theme-color" content="#112e31" />
     <link rel="canonical" href="https://davidfreeborn.github.io/all-life/" />
     <meta property="og:title" content="The Tree of Life" />
     <meta
@@ -19,8 +19,22 @@
     <meta property="og:image" content="https://davidfreeborn.github.io/all-life/preview.png" />
     <meta property="og:type" content="website" />
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
-    <link rel="preload" href="mosaics/0.webp" as="image" />
-    <link rel="stylesheet" href="style.css?v=5" />
+    <link
+      rel="preload"
+      href="fonts/eb-garamond-v33-normal-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/eb-garamond-v33-italic-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="preload" href="previews/0.webp" as="image" />
+    <link rel="stylesheet" href="style.css?v=6" />
     <link rel="stylesheet" href="plates.css" />
     <link rel="stylesheet" href="details.css?v=4" />
     <link rel="stylesheet" href="ancestry.css?v=4" />
@@ -29,17 +43,27 @@
     <script defer src="group-plates.js?v=4"></script>
     <script defer src="mosaics.js?v=4"></script>
     <script defer src="field.js"></script>
-    <script defer src="common.js?v=5"></script>
+    <script defer src="common.js?v=6"></script>
     <script defer src="ranks.js?v=4.2"></script>
     <script defer src="ancestry.js?v=4.2"></script>
     <script defer src="species.js?v=4"></script>
     <script defer src="previews.js?v=4"></script>
     <script defer src="groupsheets.js?v=4"></script>
-    <script defer src="specimens.js?v=5"></script>
-    <script defer src="atlas.js?v=5"></script>
-    <script defer src="map.js?v=5"></script>
-    <script defer src="motion.js?v=5"></script>
-    <script defer src="app.js?v=5"></script>
+    <script defer src="specimens.js?v=6"></script>
+    <script defer src="labels.js?v=6"></script>
+    <script defer src="life-chart.js?v=6"></script>
+    <script defer src="mammal-chart.js?v=6"></script>
+    <script defer src="frogs-chart.js?v=6"></script>
+    <script defer src="birds-chart.js?v=6"></script>
+    <script defer src="insects-chart.js?v=6"></script>
+    <script defer src="plants-chart.js?v=6"></script>
+    <script defer src="animals-chart.js?v=6"></script>
+    <script defer src="pocket-mammals.js?v=6"></script>
+    <script defer src="atlas.js?v=6"></script>
+    <script defer src="details.js?v=6"></script>
+    <script defer src="map.js?v=6"></script>
+    <script defer src="motion.js?v=6"></script>
+    <script defer src="app.js?v=6"></script>
   </head>
   <body>
     <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -96,7 +120,7 @@
       <header>
         <h1>
           <button id="brand" title="Show all life">
-            <img src="mark.svg" alt="" width="42" height="42" />The Tree of Life
+            <img src="mark.svg" alt="" width="42" height="42" /><span id="chartName">The Tree of Life</span>
           </button>
         </h1>
         <button id="find">
@@ -113,20 +137,15 @@
           <svg><use href="#book" /></svg>Guide
         </button>
       </header>
-      <div id="key">
-        <span>Shared ancestry</span><span>Groups <span class="detail">· species counts</span></span
-        ><span>Species <span class="detail">· examples from each group</span></span>
-      </div>
       <div
         id="plot"
         tabindex="0"
-        aria-label="Tree of life. Select a mosaic to explore a group or a name to read the notes. Scroll or use plus and minus to zoom. Drag or use arrow keys to move along the tree. Press slash to find any species or group."
+        aria-label="Tree of life. Select a named group to explore its branches or a portrait for species notes. Scroll to magnify and drag to move. Press slash to find any species or group."
       >
         <canvas aria-hidden="true"></canvas>
         <div id="pins"></div>
-        <div id="forks"></div>
+
         <aside id="notes" hidden tabindex="-1" aria-labelledby="noteName"></aside>
-        <div id="pick" role="status" hidden></div>
       </div>
       <nav id="bar" aria-label="Tree navigation">
         <button id="back">
@@ -136,6 +155,7 @@
           <svg><use href="#fit" /></svg>All life
         </button>
         <div id="trail"></div>
+        <div id="pick" role="status" hidden></div>
         <output id="scale" aria-live="off"></output>
         <div id="zoom">
           <button id="less" aria-label="Zoom out">
@@ -155,22 +175,29 @@
       <article>
         <h3>Reading the tree</h3>
         <p>
-          Read from left to right. A fork joins groups through shared ancestry. The number beside a group
-          counts all its illustrated species, including those in smaller groups further along the same branch.
-          The portraits give examples. Zooming spreads them apart to make room for more species. Select a
-          mosaic to follow its branch or a name to read the notes. A single portrait opens the notes for that
-          species. Scroll or pinch to zoom and drag to move up or down the tree.
+          Follow a portrait back towards the root. Each named circle along the way is a group that contains
+          that species. A kingfisher belongs to the birds, which are one branch of the dinosaurs. Both belong
+          to the reptiles. Colours help the eye follow a branch. They have no taxonomic rank.
         </p>
         <p>
-          A dotted line leads to examples of a group that also branches into smaller groups on the page. A
-          bracket holds several rows under one name. For example, the birds have a row of their own and also
-          belong to the reptiles. Some groups appear in several places as their smaller branches come into
-          view. Their counts always cover the whole group.
+          A <a href="https://openstax.org/books/concepts-biology/pages/12-key-terms">clade</a> includes an
+          ancestor and all its descendants. Domain, kingdom, phylum, class, order, family and genus are
+          <a href="https://openstax.org/books/biology-ap-courses/pages/20-1-organizing-life-on-earth"
+            >ranks</a
+          >
+          used to classify organisms. Mammals form a clade and have the rank of class. Many clades have no
+          traditional rank. The path below the chart shows the rank where one is available.
         </p>
         <p>
-          The scientific name comes first. An English name follows where one is available. For branches
-          without a formal name here, a plus sign joins the names of two descendants. Read the pair as the
-          smallest group on this tree that contains both. This shorthand follows the idea of a
+          Each drawing shows a selection of species and branches. On smaller screens there are fewer examples.
+          Browse lists the whole illustrated collection for the group. A group’s count includes every
+          illustrated species in its subgroups. Adding the count for birds to the count for reptiles would
+          count each bird twice.
+        </p>
+        <p>
+          The chart uses short names where possible. The notes give the scientific name. For branches without
+          a formal name here, a plus sign joins the names of two descendants. Read the pair as the smallest
+          group on this tree that contains both. This shorthand follows the idea of a
           <a href="https://www.phylonames.org/code/articles/9">minimum clade</a>. The lineage view separates
           the main taxonomic ranks from intermediate groups and branches without a formal rank. Ranks can
           differ between classifications. We use Open Tree, the Paleobiology Database and the source records

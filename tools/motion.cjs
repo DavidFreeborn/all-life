@@ -1,112 +1,144 @@
-// Sample the screen position of an actual portrait while wheel input is
-// arriving. Two different lineages exercise both the centre and an edge.
+// Repeatable frame-by-frame trackpad input over two named portraits.
+// Native wheel and touchscreen input are tested in poster-gestures.cjs.
 const { chromium } = require(process.env.PW_PATH || "playwright");
 const assert = require("node:assert/strict");
-const url = process.argv[2] || require("node:url").pathToFileURL(process.cwd() + "/index.html").href;
-(async () => {
-  const b = await chromium.launch({ channel: "chrome" });
-  try {
-    for (const id of ["danaus-plexippus", "alcedo-atthis"]) {
-      const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
-      const errors = [];
-      let packets = 0,
-        sheets = 0;
-      p.on("request", (r) => {
-        const u = r.url();
-        if (u.includes("/plates/")) packets++;
-        if (/\/(previews|mosaics|groupsheets)\//.test(u)) sheets++;
-      });
-      p.on("pageerror", (e) => errors.push(e.message));
-      await p.goto(url);
-      await p.waitForSelector(".pin[data-id='" + id + "']");
-      await p.evaluate(() => document.fonts.ready);
-      await p.waitForFunction(() => [...active.values()].every((item) => item.loaded));
-      await p.waitForTimeout(180);
-      const result = await p.evaluate(async (id) => {
-        const node = names[id],
-          pin = active.get(node).el,
-          box = pin.getBoundingClientRect(),
-          x = box.left + box.width / 2,
-          y = box.top + box.height / 2;
-        const renders = [],
+const site = process.argv[2] || require("node:url").pathToFileURL(process.cwd() + "/index.html").href;
+const steps = 150;
+async function measure(browser, id, delta) {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "no-preference",
+  });
+  const errors = [];
+  let packets = 0,
+    sheets = 0;
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("request", (request) => {
+    const url = request.url();
+    if (url.includes("/plates/")) packets++;
+    if (/\/(previews|mosaics|groupsheets)\//.test(url)) sheets++;
+  });
+  await page.goto(site);
+  await page.waitForSelector(".pin[data-id='" + id + "']");
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => !flight && [...active.values()].every((item) => item.loaded));
+  const result = await page.evaluate(
+    async ({ id, delta, steps }) => {
+      const target = names[id],
+        pin = active.get(target).el;
+      const centre = () => {
+        const rect = pin.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      };
+      const home = centre(),
+        x = Math.round(home.x),
+        y = Math.round(home.y);
+      const address = () =>
+        [...active.keys()]
+          .map((n) => n.id)
+          .sort()
+          .join("/");
+      const initial = address();
+      const tick = () => new Promise(requestAnimationFrame);
+      // In order, sample count, median, 95th percentile and maximum.
+      const stats = (values) => {
+        const sorted = values.slice().sort((a, b) => a - b);
+        return [
+          sorted.length,
+          sorted[Math.floor(sorted.length / 2)],
+          sorted[Math.floor(sorted.length * 0.95)],
+          sorted.at(-1),
+        ].map((value) => +value.toFixed(4));
+      };
+      async function sweep(direction) {
+        const costs = [],
           gaps = [],
-          positions = [],
-          speed = [],
-          dist = [],
-          old = render;
-        let empty = 0,
-          lost = 0;
+          errors = [],
+          increments = [];
+        const original = render;
+        let lost = 0,
+          empty = 0;
         render = function (...args) {
-          const s = performance.now();
-          old(...args);
-          renders.push(performance.now() - s);
+          const t = performance.now();
+          original(...args);
+          costs.push(performance.now() - t);
         };
-        function wheel(d) {
-          (document.elementFromPoint(x, y) || plot).dispatchEvent(
-            new WheelEvent("wheel", { deltaY: d, clientX: x, clientY: y, bubbles: true, cancelable: true }),
-          );
+        let last = await tick(),
+          prev = cam.z;
+        try {
+          for (let i = 0; i < steps; i++) {
+            const hit = document.elementFromPoint(x, y);
+            (hit || plot).dispatchEvent(
+              new WheelEvent("wheel", {
+                deltaY: -direction * delta,
+                clientX: x,
+                clientY: y,
+                bubbles: true,
+                cancelable: true,
+              }),
+            );
+            const now = await tick();
+            gaps.push(now - last);
+            last = now;
+            increments.push(direction * (cam.z - prev));
+            prev = cam.z;
+            if (!active.size) empty++;
+            if (active.get(target)?.el !== pin || pin.closest("[inert]") || hit?.closest(".pin") !== pin)
+              lost++;
+            // Chrome sends integer wheel coordinates. The centre of the
+            // photo may be fractional, so magnify its original offset too.
+            const p = centre(),
+              scale = 2 ** cam.z;
+            errors.push(Math.hypot(p.x - x - (home.x - x) * scale, p.y - y - (home.y - y) * scale));
+          }
+          while (flight) await tick();
+        } finally {
+          render = original;
         }
-        let last = await new Promise(requestAnimationFrame);
-        for (let t = 0; t < 150; t++) {
-          wheel(-18);
-          const ts = await new Promise(requestAnimationFrame);
-          positions.push(cam.z);
-          gaps.push(ts - last);
-          last = ts;
-          if (!active.size) empty++;
-          if (active.get(node)?.el !== pin || pin.closest("[inert]")) lost++;
-          // Compare against the original pointer, so slow drift is detected too.
-          const rect = pin.getBoundingClientRect();
-          dist.push(Math.abs(rect.top + rect.height / 2 - y));
-          if (t > 0) speed.push(positions[t] - positions[t - 1]);
-        }
-        const endInput = cam.z;
-        while (flight) await new Promise(requestAnimationFrame);
-        render = old;
-        // Sample count, median, 95th percentile and maximum.
-        const stats = (arr) => {
-          const a = arr.slice().sort((a, b) => a - b);
-          return [a.length, a[Math.floor(a.length * 0.5)], a[Math.floor(a.length * 0.95)], a.at(-1)].map(
-            (x) => +x?.toFixed(3) || 0,
-          );
-        };
         return {
-          scale: [endInput, cam.z],
-          stalled: speed.filter((x) => x < 1e-5).length,
-          empty,
+          z: cam.z,
+          stalled: increments.filter((n) => n <= 0).length,
           lost,
-          step: stats(speed),
-          drift: stats(dist),
+          empty,
+          step: stats(increments),
+          drift: stats(errors),
           frame: stats(gaps),
-          cpu: stats(renders),
+          render: stats(costs),
         };
-      }, id);
-      console.log(id, { ...result, packets, sheets });
-      assert.deepEqual(errors, []);
-      if (!process.env.BASELINE) {
-        assert.equal(result.stalled, 0);
-        assert.equal(result.empty, 0);
-        assert.equal(result.lost, 0);
-        assert.equal(packets, 0);
-        assert(Math.abs(result.scale[1] - 12.42) < 0.002);
-        assert(result.step[3] < 0.21);
-        assert(result.drift[3] < 1);
-        await p.waitForFunction(() => [...active.values()].every((item) => item.loaded));
-        // Reverse while the spring is still moving.
-        await p.evaluate(async () => {
-          zoom(-0.55);
-          zoom(-0.55);
-          await new Promise(requestAnimationFrame);
-          zoom(0.26);
-          zoom(-30);
-        });
-        await p.waitForFunction(() => !flight);
-        assert(await p.evaluate((id) => cam.z === 0 && active.has(names[id]) && active.size > 3, id));
       }
-      await p.close();
-    }
+      const inward = await sweep(1),
+        outward = await sweep(-1);
+      const end = centre();
+      return {
+        inward,
+        outward,
+        restored: address() === initial && Math.hypot(end.x - home.x, end.y - home.y) < 1,
+      };
+    },
+    { id, delta, steps },
+  );
+  console.log(id, { delta, ...result, packets, sheets });
+  assert.deepEqual(errors, []);
+  assert.equal(packets, 0, "Zoom requested a full portrait packet");
+  for (const sweep of [result.inward, result.outward]) {
+    assert.equal(sweep.stalled, 0, "Magnification stopped or reversed while input continued");
+    assert.equal(sweep.lost, 0, "The focal portrait was lost or replaced");
+    assert.equal(sweep.empty, 0);
+    assert(sweep.step[3] < 0.07, "A single frame skipped more than 5% of the scale");
+    assert(sweep.drift[3] < 1, "The portrait drifted by a pixel or more");
+  }
+  assert(Math.abs(result.inward.z - steps * delta * 0.0032) < 0.001, "The wheel lost input");
+  assert(Math.abs(result.outward.z) < 1e-6 && result.restored, "The return journey changed the poster");
+  await page.close();
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    await measure(browser, "alcedo-atthis", 4);
+    await measure(browser, "ornithorhynchus-anatinus", 4.5);
   } finally {
-    await b.close();
+    await browser.close();
   }
 })().catch((e) => {
   console.error(e);

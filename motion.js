@@ -1,157 +1,113 @@
 "use strict";
-// The camera has one continuous log scale. Wheel events move the target of
-// a single damped spring. They never reschedule the start of an animation.
-let aim = null,
-  wheelPoint = null,
+let wheelPoint = null,
   velocity = 0,
   lastTick = 0,
-  wheelMotion = false;
+  wheelMotion = false,
+  pivot;
 function halt() {
   if (frame) cancelAnimationFrame(frame);
   frame = flight = null;
-  aim = null;
-  wheelPoint = null;
-  velocity = lastTick = 0;
   wheelMotion = false;
+  velocity = lastTick = 0;
+  wheelPoint = null;
+  pivot = null;
 }
-function zoomFor(loIndex, hiIndex, pixels) {
-  let lo = 0,
-    hi = limit;
-  for (let j = 0; j < 24; j++) {
-    const z = (lo + hi) / 2;
-    measure(z);
-    if (pos(hiIndex) - pos(loIndex) < pixels) lo = z;
-    else hi = z;
+function bound(view) {
+  view.z = Math.min(limit, view.z);
+  if (view.z < 1e-8) return homeCamera();
+  const k = unit * 2 ** view.z;
+  for (const [key, d, len] of [
+    ["x", w, chart.width],
+    ["y", h, chart.height],
+  ]) {
+    const radius = Math.min(0.5 * len, 0.5 * d * (1 / unit - 1 / k));
+    view[key] = clamp(view[key], len / 2 - radius, len / 2 + radius);
   }
-  return lo;
+  return view;
 }
-function cameraFor(n, frac = 0.94) {
-  const z = zoomFor(n.start, n.end, Math.min(n.size * (tipSpacing - 1), h * frac));
-  const i = coord((pos(n.start) + pos(n.end)) / 2);
-  geometry();
-  return z < 0.001 ? homeCamera() : { z, i, a: n.leaf && w < 720 ? 0.26 : 0.5 };
-}
-let navigationWindow = null;
-function go(n, now = false, range = null) {
-  navigationTarget = n;
-  navigationWindow = range;
-  restore(cameraFor(range || n), now ? 0 : 520);
-}
-// Keep a nearby destination in the same field of view. For a distant jump,
-// choose a scale that fits the gap and pass through it in one curved flight.
-function restore(next, ms = 510) {
+function restore(next, ms = 390) {
   halt();
-  hovered = null;
+  hovered = focusNode = null;
   plot.style.cursor = "";
-  if (next.z <= 0) next = homeCamera();
-  if (!ms || reduced.matches) {
-    clearRest();
-    cam = { ...next };
-    render(true);
+  const start = { ...cam },
+    end = bound({ ...next });
+  if (reduced.matches || !ms || (!start.z && !end.z)) {
+    cam = end;
+    render();
     return;
   }
-  const start = { ...cam };
-  const end = { ...next };
-  start.i = coord(h / 2 - oy);
-  start.a = 0.5;
-  measure(end.z);
-  const y = clamp(end.a * h - pos(end.i), h - total - 2, 2);
-  end.i = coord(h / 2 - y);
-  end.a = 0.5;
-  let floor = Math.min(start.z, end.z);
-  const gap = () => Math.abs(pos(start.i) - pos(end.i));
-  measure(floor);
-  const windowSize = h * 0.82;
-  if (gap() > windowSize) {
-    let bottom = 0,
-      top = floor;
-    for (let j = 0; j < 17; j++) {
-      const middle = (bottom + top) / 2;
-      measure(middle);
-      if (gap() > windowSize) top = middle;
-      else bottom = middle;
-    }
-    floor = bottom;
-  }
-  measure(floor);
-  geometry();
-  const out = start.z - floor,
-    into = end.z - floor,
-    distance = out + into;
-  const duration = Math.min(1580, Math.max(ms * 0.8, 300 + distance * 79));
-
-  const turn = distance === 0 ? 0.5 : out / distance;
-  const startTime = performance.now();
-  flight = next;
-  function animate(t) {
-    const f = clamp((t - startTime) / duration, 0, 1);
-    if (f >= 1) {
-      cam = { ...next };
+  const time = performance.now();
+  flight = end;
+  function animate(now) {
+    const t = ramp(0, ms, now - time);
+    const z = mix(start.z, end.z, t);
+    const ratio = start.z === end.z ? t : (2 ** -z - 2 ** -start.z) / (2 ** -end.z - 2 ** -start.z);
+    cam = bound({ z, x: mix(start.x, end.x, ratio), y: mix(start.y, end.y, ratio) });
+    if (t < 1) frame = requestAnimationFrame(animate);
+    else {
+      cam = end;
       halt();
-      render();
-      return;
     }
-    const s = ease(f);
-    // Soft absolute value rounds the bottom of a long zoom-out/zoom-in.
-    const u = distance * s - out;
-    const soft = Math.min(0.85, out * 0.7, into * 0.7);
-    const z = floor + (Math.abs(u) < soft ? ((u * u) / soft + soft) / 2 : Math.abs(u));
-    measure(z);
-    const left = pos(start.i);
-    const delta = pos(end.i) - left;
-    // Finish centring in screen space before magnifying a small branch.
-    let mix = s;
-    if (distance > 0.01) {
-      const fadeIn = 2 ** (z - start.z),
-        fadeOut = 2 ** (z - end.z);
-      if (out < 0.01) mix = 1 - (1 - s) / fadeIn;
-      else if (into < 0.01) mix = s / fadeOut;
-      else mix = ramp(turn - Math.min(turn, 1.6 / distance), turn + Math.min(1 - turn, 1.6 / distance), s);
-    }
-    const position = left + delta * mix;
-    cam = {
-      z,
-      i: coord(clamp(position, 0, total)),
-      a: 0.5,
-    };
     render();
-    frame = requestAnimationFrame(animate);
   }
   frame = requestAnimationFrame(animate);
 }
-// Store a *world* pivot and its offset, rather than re-reading a moving DOM
-// element on every event. Changing the pivot cannot change the current frame.
-function pivot(x, y, n) {
-  // A specimen can still be part of a compact row. Store its offset
-  // from the pointer before the row opens, then follow that very specimen.
-  const i = n ? n.centre : pointerIndex(0, y ?? h / 2);
-  const current = n && active.get(n);
-  if (current && n.leaf) return { x, y, i, a: current.y / h, n };
-  return { x, y, i, a: (oy + pos(i)) / h };
+function changeChart(root, first, pair, next, now = false) {
+  halt();
+  const old = active.get(root);
+  const origin = old && { x: old.x, y: old.y };
+  hovered = focusNode = null;
+  plot.style.cursor = "";
+  install(root, w / h < 1.06, first, pair);
+  cam = bound(next || homeCamera());
+  render();
+  if (usingKeyboard && !now) {
+    const el = active.get(root)?.el;
+    (el && !el.inert ? el : plot).focus({ preventScroll: true });
+  }
+  if (!now && !reduced.matches) {
+    const p = active.get(root);
+    const delta = origin && p ? { x: origin.x - p.x, y: origin.y - p.y } : { x: 0, y: 0 };
+    const initial = "translate(" + delta.x + "px," + delta.y + "px) scale(" + (origin ? 0.45 : 0.9) + ")";
+    const key = [
+      { transform: initial, opacity: 0.25 },
+      { transform: "none", opacity: 1 },
+    ];
+    for (const el of [canvas, $("pins")]) {
+      for (const a of el.getAnimations()) a.cancel();
+      el.style.transformOrigin = (p?.x ?? w / 2) + "px " + (p?.y ?? h / 2) + "px";
+      el.animate(key, { duration: 370, easing: "cubic-bezier(.2,.76,.28,1)" });
+    }
+  }
 }
-function applyZoom(z) {
-  if (z <= 0) {
-    cam = homeCamera();
-    return;
-  }
-  const { i, a, n } = aim;
-  cam = { z, i, a };
-  if (n) {
-    measure(z);
-    cam.a += (pos(i) - specimenY(n)) / h;
-  }
+function go(n, now = false) {
+  if (n.leaf) {
+    if (!now && active.has(n) && !active.get(n).el.inert) {
+      render();
+      return;
+    }
+    changeChart(n.up, n, null, null, now);
+  } else changeChart(n, null, null, null, now);
+}
+function anchor(view, x, y) {
+  const k = unit * 2 ** view.z;
+  return { x: view.x + (x - w / 2) / k, y: view.y + (y - h / 2) / k, sx: x, sy: y };
+}
+function anchored(z, p, x = p.sx, y = p.sy) {
+  const k = unit * 2 ** z;
+  return bound({ z, x: p.x - (x - w / 2) / k, y: p.y - (y - h / 2) / k });
 }
 function advance(t) {
-  const dt = clamp((t - lastTick) / 1000, 0.001, 0.037);
+  const dt = clamp((t - lastTick) / 1000, 0.001, 0.04);
   lastTick = t;
-  const k = 38,
-    e = cam.z - flight.z;
-  const v = velocity + k * e,
-    damping = Math.exp(-k * dt);
-  velocity = (velocity - k * v * dt) * damping;
-  const next = flight.z + (e + v * dt) * damping;
+  const k = 33,
+    e = cam.z - flight.z,
+    v = velocity + k * e,
+    decay = Math.exp(-k * dt);
+  velocity = (velocity - k * v * dt) * decay;
+  const next = flight.z + (e + v * dt) * decay;
   const done = Math.abs(next - flight.z) < 0.0005 && Math.abs(velocity) < 0.026;
-  applyZoom(done ? flight.z : clamp(next, 0, limit));
+  cam = anchored(done ? flight.z : clamp(next, 0, limit), pivot);
   if (done) {
     frame = flight = null;
     velocity = 0;
@@ -161,77 +117,52 @@ function advance(t) {
   if (!done) frame = requestAnimationFrame(advance);
   else refreshWheelHover();
 }
-function zoom(amount, x, y, finger = false, n = null, shift = 0) {
-  if (!amount && !shift) return;
+function zoom(amount, x = w / 2, y = h / 2) {
+  if (!amount) return;
   if (flight && !wheelMotion) halt();
-  navigationTarget = null;
-  hovered = null;
-  plot.style.cursor = "";
-  if (
-    !aim ||
-    (x == null) != (aim.x == null) ||
-    (x != null && Math.hypot(aim.x - x, aim.y - y) > 10) ||
-    (cam.z === 0 && !flight)
-  )
-    aim = pivot(x, y, n);
   const origin = flight?.z ?? cam.z;
-  const band = bands.find((b) => aim.i < b.hi) || bands.at(-1);
-  const max = Math.max(cam.z, Math.log2(tipSpacing / band.base));
-  const z = clamp(origin + amount, 0, Math.min(limit, max));
-  if (z === origin && !(shift && z > 0)) return;
-  if (finger || reduced.matches) {
-    if (frame) cancelAnimationFrame(frame);
-    flight = frame = null;
-    wheelMotion = false;
-    velocity = 0;
-    if (finger) {
-      // Keep one world point between the fingers. Its screen offset can
-      // change even at constant separation or at the maximum scale.
-      aim.a += shift / h;
-    }
-    applyZoom(z);
+  const z = clamp(origin + amount, 0, limit);
+  if (z === origin) return;
+  hovered = null;
+  pivot = anchor(cam, x, y);
+  if (reduced.matches) {
+    cam = anchored(z, pivot);
     render();
     return;
   }
   if (velocity * (z - cam.z) < 0) velocity = 0;
-  flight = { z, i: aim.i, a: aim.a };
+  flight = { z };
   if (!wheelMotion) {
     wheelMotion = true;
     lastTick = performance.now() - 7;
     frame = requestAnimationFrame(advance);
   }
 }
-function pan(distance) {
+function pan(dx, dy) {
   halt();
-  navigationTarget = null;
-  if (cam.z < 0.0001) return;
-  cam.a = 0.5;
-  cam.i = coord(clamp(h / 2 - oy + distance, h / 2 - 2, total - h / 2 + 2));
+  if (!cam.z) return;
+  const k = unit * 2 ** cam.z;
+  cam = bound({ ...cam, x: cam.x + dx / k, y: cam.y + dy / k });
   render();
 }
 const pointers = new Map();
 let dragFrame = 0,
-  dragStart;
+  dragStart,
+  pinchStart;
 function flushDrag() {
   if (!dragFrame) return;
   cancelAnimationFrame(dragFrame);
   dragFrame = 0;
   const old = dragStart,
     next = gesture();
-  const shift = next.y - old.y;
   if (pointers.size > 1 && old.dist > 1 && next.dist > 1) {
-    const target =
-      aim?.n ||
-      (!aim &&
-        names[
-          document.elementFromPoint(old.x + plotLeft, old.y + plotTop)?.closest("[data-id]")?.dataset.id
-        ]);
-    zoom(Math.log2(next.dist / old.dist), old.x, old.y, true, target?.leaf ? target : null, shift);
-    if (aim) {
-      aim.x = next.x;
-      aim.y = next.y;
-    }
-  } else pan(-shift);
+    // Measure the whole gesture, including any distance past the limit.
+    // Returning both fingers to their starting positions restores the view.
+    pinchStart ??= { z: cam.z, dist: old.dist, pivot: anchor(cam, old.x, old.y) };
+    const z = clamp(pinchStart.z + Math.log2(next.dist / pinchStart.dist), 0, limit);
+    cam = anchored(z, pinchStart.pivot, next.x, next.y);
+    render();
+  } else pan(old.x - next.x, old.y - next.y);
 }
 let dragged = false,
   gestureAt = -Infinity,
@@ -258,7 +189,7 @@ plot.addEventListener(
       if (cam.z > 0) {
         e.preventDefault();
         checkpoint();
-        pan((e.deltaX || e.deltaY) * (e.deltaMode ? 18 : 1));
+        pan((e.deltaX || e.deltaY) * (e.deltaMode ? 18 : 1), 0);
       }
       return;
     }
@@ -267,9 +198,9 @@ plot.addEventListener(
     if (cam.z === 0 && !flight && e.deltaY > 0) return;
     checkpoint();
     const { x, y } = mapEvent(e);
-    const n = names[e.target.closest("[data-id]")?.dataset.id];
-    const unit = e.deltaMode === 1 ? 0.13 : e.deltaMode === 2 ? 1 : e.ctrlKey ? 0.018 : 0.0046;
-    zoom(clamp(-e.deltaY * unit, -1.1, 1.1), x, y, false, n && n.leaf ? n : null);
+
+    const unit = e.deltaMode === 1 ? 0.13 : e.deltaMode === 2 ? 1 : e.ctrlKey ? 0.018 : 0.0032;
+    zoom(clamp(-e.deltaY * unit, -1.1, 1.1), x, y);
     wheelPoint = { x, y };
     refreshWheelHover();
   },
@@ -286,6 +217,7 @@ plot.addEventListener("pointerdown", (e) => {
   const p = mapEvent(e);
   pointers.set(e.pointerId, { ...p, initial: p });
   if (pointers.size > 1) {
+    pinchStart = null;
     halt();
     dragged = blocked = true;
     checkpoint();
@@ -313,11 +245,13 @@ plot.addEventListener("pointermove", (e) => {
 function upPointer(e) {
   if (!pointers.has(e.pointerId)) return;
   flushDrag();
-  if (pointers.size > 1 && !flight) aim = null;
+
   pointers.delete(e.pointerId);
+  pinchStart = null;
   if (!pointers.size && dragged) {
     gestureAt = performance.now();
-    completeRows();
+    requestDetail();
+
     setTimeout(() => (blocked = false), 40);
   }
 }
@@ -326,12 +260,12 @@ window.addEventListener("pointercancel", upPointer);
 plot.addEventListener("click", (e) => {
   if (blocked || ignoreEvent(e)) return;
   const target = e.target.closest("[data-id]");
-  const n = names[target?.dataset.id] || nearFork(mapEvent(e))?.n;
+  const n = names[target?.dataset.id];
   if (!n) {
     if (!picking && selection) hideNotes();
     return;
   }
-  if (!n.leaf && !picking && target?.classList.contains("pin")) travel(n, false, target.range);
+  if (!n.leaf && !picking && n !== scope) travel(n);
   else select(n);
 });
 plot.addEventListener("dblclick", (e) => {
@@ -340,9 +274,6 @@ plot.addEventListener("dblclick", (e) => {
   const { x, y } = mapEvent(e);
   zoom(1, x, y);
 });
-function nearFork(pt) {
-  return namedForks.find((f) => Math.hypot(f.x - pt.x, f.y - pt.y) < 10);
-}
 function markHover(n) {
   if (n === hovered) return;
   hovered = n;
@@ -350,23 +281,26 @@ function markHover(n) {
   render();
 }
 // A wheel gesture can move a different group under a stationary mouse.
-// Re-read it once the rows have settled. A tracked species keeps priority
-// even if its portrait has spread into another column.
+// Read it once the chart has settled.
+
 function refreshWheelHover() {
-  if (!wheelPoint || flight || settleFrame) return;
+  if (!wheelPoint || flight) return;
   const point = wheelPoint;
   wheelPoint = null;
-  if (aim?.n && cam.z > 0) return;
+
   const target = document.elementFromPoint(plotLeft + point.x, plotTop + point.y);
   if (!target || !plot.contains(target) || ignoreEvent({ target })) return;
-  markHover(names[target.closest("[data-id]")?.dataset.id] || nearFork(point)?.n || null);
+  markHover(names[target.closest("[data-id]")?.dataset.id] || null);
 }
 plot.addEventListener("pointermove", (e) => {
   if (wheelPoint && e.pointerType === "mouse") wheelPoint = mapEvent(e);
   if (pointers.size || e.pointerType !== "mouse" || flight) return;
-  const n = ignoreEvent(e)
-    ? null
-    : names[e.target.closest("[data-id]")?.dataset.id] || nearFork(mapEvent(e))?.n;
+  if (focusNode) {
+    focusNode = null;
+    usingKeyboard = false;
+    render();
+  }
+  const n = ignoreEvent(e) ? null : names[e.target.closest("[data-id]")?.dataset.id];
   markHover(n || null);
 });
 plot.addEventListener("pointerleave", () => {

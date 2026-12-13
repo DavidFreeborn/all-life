@@ -1,4 +1,5 @@
-// Check the camera trajectory, touch, branch visibility and reduced motion.
+// Check navigation, stable portrait identity, reversible emergence of new
+// species, legacy links, touch operation and comparison layouts.
 const { chromium } = require(process.env.PW_PATH || "playwright"),
   assert = require("node:assert/strict");
 const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/index.html").href;
@@ -37,21 +38,27 @@ const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/i
     await p.locator("#more").tap();
     assert(await p.evaluate(() => cam.z > 0 && !flight));
     await p.locator("#whole").tap();
-    await p.setViewportSize({ width: 1440, height: 900 });
-    await p.locator("#ringView").tap();
+    const viewport = async (width, height) => {
+      await p.setViewportSize({ width, height });
+      await p.waitForFunction(
+        ([x, y]) => w === x && innerWidth === x && innerHeight === y && h === plot.clientHeight,
+        [width, height],
+      );
+    };
+    await viewport(1440, 900);
     await p.emulateMedia({ reducedMotion: "no-preference" });
     const track = await p.evaluate(async () => {
-      const node = names.insects,
+      const node = names["danaus-plexippus"],
         el = active.get(node).el;
       let frames = [],
         ids = new Set(),
         same = true;
       const rect = el.getBoundingClientRect();
-      zoom(0.85, rect.left + rect.width / 2, rect.top + rect.height / 2 - plot.offsetTop);
+      zoom(0.85, rect.left + rect.width / 2 - plotLeft, rect.top + rect.height / 2 - plotTop, false, node);
       do {
         await new Promise(requestAnimationFrame);
         frames.push(cam.z);
-        for (let n of active.keys()) ids.add(n.id);
+        for (const pin of active.values()) ids.add(pin.el.dataset.id);
         if (active.get(node)?.el !== el) same = false;
       } while (flight);
       return { frames, visible: ids.size, same };
@@ -59,111 +66,115 @@ const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/i
     console.log("Zoom samples", track);
     assert(track.frames.length > 2 && track.same);
     assert(track.frames.slice(1).every((v, i) => v >= track.frames[i]));
-    // Interrupt a new portrait early in its entrance. On reversal it must
-    // continue at the same opacity, even before the next animation frame.
+    // Interrupt an entering portrait and return to the same fractional
+    // scale. Opacity and position should be identical on both approaches.
     const fade = await p.evaluate(() => {
-      halt();
-      cam = homeCamera();
-      render(true);
+      restore(homeCamera(), 0);
       const initial = new Set(active.keys());
-      aim = pivot(null, null, names.insects);
-      applyZoom(2);
-      render();
-      const [n, entry] = [...active].find(([n, p]) => !initial.has(n) && p.alpha > 0.9);
-      const opacity = () => Number(getComputedStyle(entry.wrap).opacity);
-      entry.wrap.getAnimations()[0].currentTime = 20;
-      const before = opacity();
-      cam = homeCamera();
-      render();
-      return { before, after: opacity(), retiring: leaving.has(n) };
-    });
-    assert(fade.retiring && fade.before > 0 && fade.before < 0.4);
-    assert(Math.abs(fade.after - fade.before) < 0.01);
-    await p.waitForFunction(
-      () => !leaving.size && active.size === document.querySelectorAll(".marker").length,
-    );
-    await p.emulateMedia({ reducedMotion: "reduce" });
-    // A freely chosen focus is a fractional position, not a request to
-    // magnify the closest species. Test near the overview and at depth.
-    const switches = await p.evaluate(() => {
-      const pairs = [];
-      for (const ring of [true, false]) {
-        whole(false);
-        layout(ring);
-        for (const level of [0.552, 4, 10]) {
-          whole(false);
-          const node = ring ? names.insects : names.arthropods;
-          const [x, y] = point(place(node));
-          zoom(level, x, y, false, node);
-          const before = { ...cam };
-          layout(!ring);
-          const other = { ...cam, visible: active.size };
-          layout(ring);
-          pairs.push({ before, other, after: { ...cam } });
-        }
+      const focus = names["danaus-plexippus"];
+      aim = pivot(w / 2, active.get(focus).y, focus);
+      const step = (z) => {
+        applyZoom(z);
+        render();
+      };
+      for (let i = 1; i <= 40; i++) {
+        const z = i / 20;
+        step(z);
+        const item = [...active].find(
+          ([n, p]) => n.leaf && !initial.has(n) && p.y > 40 && p.y < h - 40 && p.alpha > 0.2 && p.alpha < 0.8,
+        );
+        if (!item) continue;
+        const [n, entry] = item;
+        const snapshot = () => {
+          const pin = active.get(n);
+          return [
+            pin.el === entry.el,
+            pin.el.getBoundingClientRect().top,
+            Number(getComputedStyle(pin.wrap).opacity),
+          ];
+        };
+        const before = snapshot();
+        step(z + 0.04);
+        const during = snapshot();
+        step(z);
+        const after = snapshot();
+        return { id: n.id, before, during, after };
       }
-      return pairs;
+      return null;
     });
-    for (const { before, other, after } of switches) {
-      assert(other.visible > 1);
-      assert.equal(other.i, before.i);
-      assert(Math.abs(other.z - before.z) < 2);
-      assert.equal(after.i, before.i);
-      assert(Math.abs(after.z - before.z) < 0.001);
+    console.log("Reversing a partial reveal", fade);
+    assert(fade && fade.before[2] > 0 && fade.before[2] < 1 && fade.during[2] > fade.before[2]);
+    assert.deepEqual(fade.after, fade.before);
+    assert(await p.evaluate(() => active.size === document.querySelectorAll(".marker").length));
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    const legacy = async (id, mode) => {
+      // Start each navigation from a different group so a stale camera
+      // cannot make a broken hash look equivalent to a valid one.
+      await p.evaluate(() => travel(names.fungi, true));
+      await p.goto(site + "#" + id + "?" + mode);
+      await p.waitForFunction(
+        (id) => !flight && (id === "life" ? cam.z === 0 : navigationTarget?.id === id),
+        id,
+      );
+      return p.evaluate(() => ({
+        cam,
+        scope: scope.id,
+        selected: selection?.id,
+        pins: [...active.values()].map((p) => [p.el.dataset.id, p.x, p.y]).sort(),
+      }));
+    };
+    for (const id of ["life", "insects", "craugastor-xucanebi"]) {
+      const old = await legacy(id, "circle");
+      const current = await legacy(id, "tree");
+      assert.deepEqual(old, current, "Both old layout links resolve to the same poster for " + id);
+      if (id === "craugastor-xucanebi") assert.equal(current.selected, id);
     }
+    await p.evaluate(() => whole(false));
     const results = await p.evaluate(() => {
       const failed = [];
-      for (let view of [true, false]) {
-        circle = view;
-        cam = homeCamera();
-        setup();
-        for (let k of [
-          "insects",
-          "mammals",
-          "birds",
-          "flowers",
-          "dogs",
-          "fungi",
-          "panthera",
-          "ducks",
-          "dinosaurs",
-          "primates",
-          "tyrannosaurus-rex",
-          "alcedo-atthis",
-          "homo-sapiens",
-        ]) {
-          const n = names[k];
-          go(n, true);
-          if (!active.size || scope !== (n.leaf ? n.up : n)) failed.push([view, k, scope.id]);
-        }
-      }
-      // Even at overview scale, both comparison endpoints must survive
-      // the removal of unlabelled branches.
-      for (const [a, b] of examples) {
-        showBoth(names[a], names[b]);
-        if (!active.has(names[a]) || !active.has(names[b])) failed.push([a, b]);
+      for (const k of [
+        "insects",
+        "mammals",
+        "birds",
+        "flowers",
+        "dogs",
+        "fungi",
+        "panthera",
+        "ducks",
+        "dinosaurs",
+        "primates",
+        "amphibians",
+        "frogs",
+        "tyrannosaurus-rex",
+        "alcedo-atthis",
+        "homo-sapiens",
+        "craugastor-xucanebi",
+      ]) {
+        const n = names[k];
+        go(n, true);
+        if (!active.size || scope !== (n.leaf ? n.up : n)) failed.push([k, scope.id]);
+        const visible = [...active].some(
+          ([m, p]) => m.leaf && contains(n, m) && p.y > 0 && p.y < h && !p.wrap.inert,
+        );
+        if (!visible) failed.push([k, "no visible species"]);
       }
       return failed;
     });
-    console.log("Unexpected positions", results);
     assert.deepEqual(results, []);
-    await p.setViewportSize({ width: 844, height: 390 });
+    // An explicitly selected species should remain present after rotation.
+    await viewport(844, 390);
     const landscape = await p.evaluate(() => {
-      clearHighlight();
       const ranges = [];
-      for (const view of [true, false]) {
-        circle = view;
-        cam = homeCamera();
-        setup();
-        for (const key of ["homo-erectus", "strophiona-nitens", "lactobacillus-acidophilus"]) {
-          const n = names[key];
-          go(n, true);
-          if (!active.has(n) || active.size < 2) ranges.push([view, key, active.size]);
-        }
+      if (!active.has(names["craugastor-xucanebi"])) ranges.push(["rotation", scope.id]);
+      for (const key of ["homo-erectus", "strophiona-nitens", "lactobacillus-acidophilus"]) {
+        const n = names[key];
+        go(n, true);
+        if (!active.has(n) || active.size < 2) ranges.push([key, active.size]);
       }
       return ranges;
     });
     assert.deepEqual(landscape, []);
+    const problems = [];
     for (const [width, height] of [
       [390, 844],
       [320, 564],
@@ -171,27 +182,38 @@ const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/i
       [820, 1180],
       [1440, 900],
     ]) {
-      await p.setViewportSize({ width, height });
-      await p.waitForFunction(() => w === innerWidth && h === plot.clientHeight);
+      await viewport(width, height);
       const failures = await p.evaluate(() => {
         const failed = [];
-        for (const [a, b] of examples) {
+        const visible = (n) => {
+          const mark = active.get(n);
+          if (!mark || mark.wrap.inert || !mark.el.classList.contains("traced")) return false;
+          const box = mark.el.getBoundingClientRect();
+          return (
+            box.top >= plotTop - 1 && box.bottom <= plotTop + h + 1 && box.left >= -1 && box.right <= w + 1
+          );
+        };
+        const frog = names["craugastor-xucanebi"];
+        const pairs = [...examples, [frog.id, order[frog.start - 1].id], [order[0].id, order.at(-1).id]];
+        for (const [a, b] of pairs) {
           showBoth(names[a], names[b]);
           const fork = forks.get(shared(names[a], names[b]));
           if (
             !fork?.classList.contains("meeting") ||
-            !active.has(names[a]) ||
-            !active.has(names[b]) ||
+            !visible(names[a]) ||
+            !visible(names[b]) ||
             document.body.scrollWidth > innerWidth ||
             $("more").getBoundingClientRect().right > innerWidth
           )
-            failed.push([a, b]);
+            failed.push([a, b, { fork: !!fork, a: visible(names[a]), b: visible(names[b]) }]);
         }
         return failed;
       });
-      assert.deepEqual(failures, [], "Shared fork and endpoints at " + width + "px");
+      if (failures.length) problems.push({ width, height, failures });
     }
+    assert.deepEqual(problems, [], "Both portraits and the shared branch must be visible");
     assert.deepEqual(errors, []);
+    console.log("Destinations, rotated displays, legacy links and comparisons passed");
   } finally {
     await b.close();
   }

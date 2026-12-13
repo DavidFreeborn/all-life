@@ -44,7 +44,7 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     const before = await snap();
     await click(".caption[data-id=insects]");
     assert(await p.locator("#notes").isVisible());
-    assert.equal(new URL(p.url()).hash, "#notes/insects?circle");
+    assert.equal(new URL(p.url()).hash, "#notes/insects?tree");
     assert.equal(await p.locator("#notes .copy").getAttribute("data-do"), "share/notes/insects");
     assert.equal(await snap(), before);
     await click("#notes button.primary");
@@ -59,6 +59,17 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     await click("#back");
     await wait();
     assert.equal(await snap(), before);
+    // Archaea includes Eukaryota. The row's own examples should open
+    // the much smaller portion of the tree that the visitor pointed to.
+    await click("#whole");
+    await wait();
+    await click(".pin[data-id=archaea]");
+    await wait();
+    assert(await p.evaluate(() => cam.z > 1 && navigationWindow?.size === 8 && scope === names.archaea));
+    const section = new URL(p.url()).hash;
+    assert.match(section, /^#archaea\?tree&from=/);
+    await p.reload();
+    await p.waitForFunction(() => typeof navigationWindow !== "undefined" && navigationWindow?.size === 8);
     await click("#whole");
     await wait();
     await click(".pin[data-id=insects]");
@@ -120,16 +131,9 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     await click("[data-do=methods]");
     assert.match(await p.locator("#num").textContent(), /56,409/);
     await close();
-    await click("#treeView");
-    await wait();
-    assert.equal(await p.evaluate(() => circle), false);
-    const pressed = p.locator("#treeView");
-    const background = () => pressed.evaluate((e) => getComputedStyle(e).backgroundColor);
-    await p.mouse.move(5, 5);
-    const selected = await background();
-    await pressed.hover();
-    assert.equal(await background(), selected);
-    const r = await p.locator(".pin[data-id=mammals]").boundingBox();
+    assert.equal(await p.locator("#ringView, #treeView").count(), 0);
+    assert(report[3] >= 60);
+    const r = await p.locator('.pin[data-id="homo-sapiens"]').boundingBox();
     await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
     await p.mouse.wheel(0, -150);
     await p.waitForTimeout(400);
@@ -154,8 +158,8 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
       [844, 390],
     ]) {
       await p.setViewportSize({ width, height });
-      for (let mode of ["tree", "ring"]) {
-        await click("#" + mode + "View");
+      for (let mode of ["tree", "circle"]) {
+        await p.goto(base + "#life?" + mode);
         await wait();
         await p.waitForTimeout(70);
         const checks = await p.evaluate(() => {
@@ -196,8 +200,8 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.goto(base + "#life?tree");
-    await p.waitForFunction(() => !circle && !flight && w === 1280 && cam.z === 0);
-    const mammal = p.locator(".caption[data-id=mammals]");
+    await p.waitForFunction(() => !flight && w === 1280 && cam.z === 0);
+    const mammal = p.locator(".caption[data-id=synapsids]");
     await mammal.focus();
     await p.keyboard.press("Enter");
     assert(await p.locator("#notes:focus").count());
@@ -206,7 +210,7 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     assert(
       await p.evaluate(() => {
         window.dispatchEvent(new HashChangeEvent("hashchange", { newURL: here() + "#life?tree" }));
-        return cam.z === 0 && selection === names.mammals && document.activeElement === notes;
+        return cam.z === 0 && selection === names.synapsids && document.activeElement === notes;
       }),
     );
     await p.keyboard.press("Tab");
@@ -219,8 +223,13 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     assert.equal(await p.locator("#notes .naming small").textContent(), "Dog-like carnivorans");
     const positions = () => p.evaluate(() => [...active.values()].map((p) => p.el.getBoundingClientRect().x));
     const pins = await positions();
-    const edge = await p.locator("#notes").evaluate((el) => el.getBoundingClientRect().right);
-    assert(pins.length > 1 && pins.every((x) => x > edge));
+    const clear = await p.evaluate(() => {
+      const box = notes.getBoundingClientRect();
+      return [...active.values()]
+        .filter((p) => p.n.leaf)
+        .every((p) => p.el.getBoundingClientRect().left >= box.right);
+    });
+    assert(pins.length > 1 && clear);
     await close();
     assert.deepEqual(await positions(), pins);
     await p.goto(base + "#notes/insects?tree");
@@ -255,9 +264,20 @@ const base = process.argv[2] || require("node:url").pathToFileURL(process.cwd() 
     const traced = () => p.locator(".pin.traced").evaluateAll((es) => es.map((e) => e.dataset.id).sort());
     const pair = ["alcedo-atthis", "tyrannosaurus-rex"];
     assert.deepEqual(await traced(), pair);
-    await click("#ringView");
+    await click("#whole");
     await click("#back");
     assert.deepEqual(await traced(), pair);
+    await click("#whole");
+    await click("#find");
+    await p.fill("#query", "Craugastor xuacanebi");
+    await p.keyboard.press("Enter");
+    await wait();
+    await testImage();
+    assert.equal(await p.evaluate(() => selection.id), "craugastor-xucanebi");
+    const parent = await p.evaluate(() => active.get(selection.up).cap.textContent);
+    assert.match(parent, /Craugastoridae/);
+    const track = await p.locator("#trail").innerText();
+    assert.match(track, /Craugastoridae[^]*Craugastorinae[^]*Craugastor[^]*xucanebi/);
     assert.deepEqual(errors, []);
     console.log("Passed");
   } finally {

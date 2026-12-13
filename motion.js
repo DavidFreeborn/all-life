@@ -2,6 +2,7 @@
 // The camera has one continuous log scale. Wheel events move the target of
 // a single damped spring. They never reschedule the start of an animation.
 let aim = null,
+  wheelPoint = null,
   velocity = 0,
   lastTick = 0,
   wheelMotion = false;
@@ -9,17 +10,9 @@ function halt() {
   if (frame) cancelAnimationFrame(frame);
   frame = flight = null;
   aim = null;
+  wheelPoint = null;
   velocity = lastTick = 0;
   wheelMotion = false;
-}
-function homeAngle(i) {
-  let x = 0,
-    sum = 0;
-  for (const b of bands) {
-    x += b.base * clamp(i - b.lo, 0, b.hi - b.lo);
-    sum += b.base * (b.hi - b.lo);
-  }
-  return (x / sum) * tau - Math.PI / 2;
 }
 function zoomFor(loIndex, hiIndex, pixels) {
   let lo = 0,
@@ -33,21 +26,16 @@ function zoomFor(loIndex, hiIndex, pixels) {
   return lo;
 }
 function cameraFor(n, frac = 0.94) {
-  const bearing =
-    circle && cam.z > 0 && screenGap(place(n), focus) < Math.max(w, h) ? cam.a : homeAngle(n.mid);
-  const angle = bearing - 0.245 * Math.sin(4 * bearing);
-  const viewport = circle ? Math.min(w / Math.abs(Math.sin(angle)), h / Math.abs(Math.cos(angle))) : h;
-  const request = viewport * frac;
-  const z = zoomFor(n.lo, n.hi, Math.min(n.size * Math.min(117, tipSpacing - 1), request));
-  const mid = coord((pos(n.hi) + pos(n.lo)) / 2);
+  const z = zoomFor(n.start, n.end, Math.min(n.size * (tipSpacing - 1), h * frac));
+  const i = coord((pos(n.start) + pos(n.end)) / 2);
   geometry();
-  // Leave the lower part of the phone free for the notes on a search hit.
-  const a = circle ? bearing : n.leaf && w < 720 ? 0.3 : 0.5;
-  return z < 0.001 ? homeCamera() : { z, i: mid, a };
+  return z < 0.001 ? homeCamera() : { z, i, a: n.leaf && w < 720 ? 0.26 : 0.5 };
 }
-function go(n, now = false) {
+let navigationWindow = null;
+function go(n, now = false, range = null) {
   navigationTarget = n;
-  restore(cameraFor(n), now ? 0 : 520);
+  navigationWindow = range;
+  restore(cameraFor(range || n), now ? 0 : 520);
 }
 // Keep a nearby destination in the same field of view. For a distant jump,
 // choose a scale that fits the gap and pass through it in one curved flight.
@@ -57,31 +45,23 @@ function restore(next, ms = 510) {
   plot.style.cursor = "";
   if (next.z <= 0) next = homeCamera();
   if (!ms || reduced.matches) {
+    clearRest();
     cam = { ...next };
     render(true);
     return;
   }
   const start = { ...cam };
-  const fromHome = start.z === 0,
-    toHome = next.z === 0;
-  if (circle && fromHome) {
-    start.i = next.i;
-    start.a = homeAngle(next.i);
-  }
-  const end = toHome && circle ? { i: start.i, z: 0, a: homeAngle(start.i) } : { ...next };
-  // Use the coordinate actually at the centre when an edge is clamped.
-  if (!circle) {
-    start.i = coord(h / 2 - oy);
-    start.a = 0.5;
-    measure(end.z);
-    const y = clamp(end.a * h - pos(end.i), h - total - 9, 9);
-    end.i = coord(h / 2 - y);
-    end.a = 0.5;
-  }
+  const end = { ...next };
+  start.i = coord(h / 2 - oy);
+  start.a = 0.5;
+  measure(end.z);
+  const y = clamp(end.a * h - pos(end.i), h - total - 2, 2);
+  end.i = coord(h / 2 - y);
+  end.a = 0.5;
   let floor = Math.min(start.z, end.z);
-  const gap = () => screenGap(pos(start.i), pos(end.i));
+  const gap = () => Math.abs(pos(start.i) - pos(end.i));
   measure(floor);
-  const windowSize = (circle ? Math.max(w, h) : h) * 0.82;
+  const windowSize = h * 0.82;
   if (gap() > windowSize) {
     let bottom = 0,
       top = floor;
@@ -94,16 +74,12 @@ function restore(next, ms = 510) {
     floor = bottom;
   }
   measure(floor);
-  // Fix the seam crossing once. The shortest arc can change sign as the
-  // unequal sectors grow, which would send a flight around the other side.
-  const separation = pos(end.i) - pos(start.i);
-  const turns = circle ? Math.round(separation / total) : 0;
   geometry();
   const out = start.z - floor,
     into = end.z - floor,
     distance = out + into;
   const duration = Math.min(1580, Math.max(ms * 0.8, 300 + distance * 79));
-  const angle = circle ? angleDiff(end.a - start.a) : 0;
+
   const turn = distance === 0 ? 0.5 : out / distance;
   const startTime = performance.now();
   flight = next;
@@ -122,7 +98,7 @@ function restore(next, ms = 510) {
     const z = floor + (Math.abs(u) < soft ? ((u * u) / soft + soft) / 2 : Math.abs(u));
     measure(z);
     const left = pos(start.i);
-    const delta = pos(end.i) - left - turns * total;
+    const delta = pos(end.i) - left;
     // Finish centring in screen space before magnifying a small branch.
     let mix = s;
     if (distance > 0.01) {
@@ -135,8 +111,8 @@ function restore(next, ms = 510) {
     const position = left + delta * mix;
     cam = {
       z,
-      i: coord(circle ? wrap(position, total) : clamp(position, 0, total)),
-      a: start.a + angle * s,
+      i: coord(clamp(position, 0, total)),
+      a: 0.5,
     };
     render();
     frame = requestAnimationFrame(animate);
@@ -146,36 +122,24 @@ function restore(next, ms = 510) {
 // Store a *world* pivot and its offset, rather than re-reading a moving DOM
 // element on every event. Changing the pivot cannot change the current frame.
 function pivot(x, y, n) {
-  const pointer = x != null;
-  // At rest the centre of the straight tree varies with the screen size.
-  // Start a keyboard or button zoom at the branch actually shown there.
-  const centre = () => (circle ? names.insects.mid : coord(h / 2 - oy));
-  const i = n ? coord(place(n)) : pointer ? pointerIndex(x, y) : cam.z === 0 ? centre() : cam.i;
-  if (!circle) return { x, y, i, a: (oy + pos(i)) / h };
-  const a = cam.z === 0 ? homeAngle(i) : cam.a;
-  const arc = cam.z === 0 ? 0 : angleDiff((pos(i) - focus) / radius) * radius;
-  // Choose the way back to the overview once. Repeating angleDiff as
-  // arc / radius grows could reverse the rotation halfway through a zoom.
-  const spin = angleDiff(a + arc / radius - homeAngle(i)) - arc / radius;
-  return { x, y, i, a, arc, spin, z: cam.z, slide: 0, peak: cam.z };
+  // A specimen can still be part of a compact row. Store its offset
+  // from the pointer before the row opens, then follow that very specimen.
+  const i = n ? n.centre : pointerIndex(0, y ?? h / 2);
+  const current = n && active.get(n);
+  if (current && n.leaf) return { x, y, i, a: current.y / h, n };
+  return { x, y, i, a: (oy + pos(i)) / h };
 }
 function applyZoom(z) {
   if (z <= 0) {
     cam = homeCamera();
     return;
   }
-  let { a, i } = aim;
-  if (circle) {
-    measure(z);
-    // Return any rotation from a pan smoothly to the canonical overview.
-    const fade = aim.z > 0 ? ramp(0, Math.min(1.5, aim.z), z) : 1;
-    // Fade any movement made during a pinch independently. A stationary
-    // midpoint must return to its original angle when the pinch reverses.
-    const slide = aim.slide ? aim.slide * ramp(0, Math.min(1.5, aim.peak), z) : 0;
-    const offset = aim.arc * fade - radius * aim.spin * (1 - fade) + slide;
-    if (offset !== 0) i = coord(wrap(pos(i) - offset, total));
-  }
+  const { i, a, n } = aim;
   cam = { z, i, a };
+  if (n) {
+    measure(z);
+    cam.a += (pos(i) - specimenY(n)) / h;
+  }
 }
 function advance(t) {
   const dt = clamp((t - lastTick) / 1000, 0.001, 0.037);
@@ -195,6 +159,7 @@ function advance(t) {
   }
   render();
   if (!done) frame = requestAnimationFrame(advance);
+  else refreshWheelHover();
 }
 function zoom(amount, x, y, finger = false, n = null, shift = 0) {
   if (!amount && !shift) return;
@@ -222,10 +187,7 @@ function zoom(amount, x, y, finger = false, n = null, shift = 0) {
     if (finger) {
       // Keep one world point between the fingers. Its screen offset can
       // change even at constant separation or at the maximum scale.
-      if (circle) {
-        aim.slide += shift;
-        aim.peak = Math.max(aim.peak, z);
-      } else aim.a = (oy + pos(aim.i) + shift) / h;
+      aim.a += shift / h;
     }
     applyZoom(z);
     render();
@@ -243,12 +205,8 @@ function pan(distance) {
   halt();
   navigationTarget = null;
   if (cam.z < 0.0001) return;
-  let next = (circle ? focus : h / 2 - oy) + distance;
-  if (!circle) {
-    cam.a = 0.5;
-    next = clamp(next, h / 2 - 9, total - h / 2 + 9);
-  }
-  cam.i = coord(circle ? wrap(next, total) : next);
+  cam.a = 0.5;
+  cam.i = coord(clamp(h / 2 - oy + distance, h / 2 - 2, total - h / 2 + 2));
   render();
 }
 const pointers = new Map();
@@ -260,12 +218,15 @@ function flushDrag() {
   dragFrame = 0;
   const old = dragStart,
     next = gesture();
-  const angle = Math.atan2(old.y - oy, old.x - ox);
-  const dx = next.x - old.x,
-    dy = next.y - old.y;
-  const shift = circle ? dy * Math.cos(angle) - dx * Math.sin(angle) : dy;
+  const shift = next.y - old.y;
   if (pointers.size > 1 && old.dist > 1 && next.dist > 1) {
-    zoom(Math.log2(next.dist / old.dist), old.x, old.y, true, null, shift);
+    const target =
+      aim?.n ||
+      (!aim &&
+        names[
+          document.elementFromPoint(old.x + plotLeft, old.y + plotTop)?.closest("[data-id]")?.dataset.id
+        ]);
+    zoom(Math.log2(next.dist / old.dist), old.x, old.y, true, target?.leaf ? target : null, shift);
     if (aim) {
       aim.x = next.x;
       aim.y = next.y;
@@ -308,11 +269,14 @@ plot.addEventListener(
     const { x, y } = mapEvent(e);
     const n = names[e.target.closest("[data-id]")?.dataset.id];
     const unit = e.deltaMode === 1 ? 0.13 : e.deltaMode === 2 ? 1 : e.ctrlKey ? 0.018 : 0.0046;
-    zoom(clamp(-e.deltaY * unit, -1.1, 1.1), x, y, false, n && n !== life ? n : null);
+    zoom(clamp(-e.deltaY * unit, -1.1, 1.1), x, y, false, n && n.leaf ? n : null);
+    wheelPoint = { x, y };
+    refreshWheelHover();
   },
   { passive: false },
 );
 plot.addEventListener("pointerdown", (e) => {
+  wheelPoint = null;
   if (ignoreEvent(e) || e.button !== 0) return;
   if (!pointers.size) {
     dragged = false;
@@ -353,6 +317,7 @@ function upPointer(e) {
   pointers.delete(e.pointerId);
   if (!pointers.size && dragged) {
     gestureAt = performance.now();
+    completeRows();
     setTimeout(() => (blocked = false), 40);
   }
 }
@@ -366,7 +331,7 @@ plot.addEventListener("click", (e) => {
     if (!picking && selection) hideNotes();
     return;
   }
-  if (!n.leaf && !picking && target?.classList.contains("pin")) travel(n);
+  if (!n.leaf && !picking && target?.classList.contains("pin")) travel(n, false, target.range);
   else select(n);
 });
 plot.addEventListener("dblclick", (e) => {
@@ -384,7 +349,20 @@ function markHover(n) {
   plot.style.cursor = n ? "pointer" : "";
   render();
 }
+// A wheel gesture can move a different group under a stationary mouse.
+// Re-read it once the rows have settled. A tracked species keeps priority
+// even if its portrait has spread into another column.
+function refreshWheelHover() {
+  if (!wheelPoint || flight || settleFrame) return;
+  const point = wheelPoint;
+  wheelPoint = null;
+  if (aim?.n && cam.z > 0) return;
+  const target = document.elementFromPoint(plotLeft + point.x, plotTop + point.y);
+  if (!target || !plot.contains(target) || ignoreEvent({ target })) return;
+  markHover(names[target.closest("[data-id]")?.dataset.id] || nearFork(point)?.n || null);
+}
 plot.addEventListener("pointermove", (e) => {
+  if (wheelPoint && e.pointerType === "mouse") wheelPoint = mapEvent(e);
   if (pointers.size || e.pointerType !== "mouse" || flight) return;
   const n = ignoreEvent(e)
     ? null
@@ -392,5 +370,6 @@ plot.addEventListener("pointermove", (e) => {
   markHover(n || null);
 });
 plot.addEventListener("pointerleave", () => {
+  wheelPoint = null;
   if (!flight) markHover(null);
 });

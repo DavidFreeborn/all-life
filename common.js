@@ -85,6 +85,7 @@ const colour = {
   carnivora: "#b14629",
 };
 const aliases = {
+  "craugastor-xucanebi": "craugastor xuacanebi",
   life: "luca origin life cells all life",
   archaea: "archaeal microbes archaebacteria",
   proto: "invertebrates",

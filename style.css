@@ -37,7 +37,7 @@ main {
   grid-template-columns: minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 svg {
   width: 19px;
@@ -218,14 +218,12 @@ kbd {
   max-width: 40%;
   white-space: nowrap;
 }
-#switch,
 #zoom {
   display: flex;
 }
 #zoom button {
   padding-inline: 14px;
 }
-#switch button + button,
 #zoom button + button {
   margin-left: -1px;
 }
@@ -259,123 +257,131 @@ kbd {
 #pins {
   z-index: 2;
 }
+
+#key {
+  display: grid;
+  grid-template-columns: var(--graph) calc(var(--panel) - var(--graph)) 1fr;
+  background: var(--white);
+  border-bottom: 1px solid var(--line);
+  color: var(--mute);
+  padding-block: 5px 7px;
+  font: 550 11px/1.2 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+#key > span:first-child {
+  padding-left: var(--pad);
+}
+#scale {
+  font: 500 13px var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+  margin-right: 10px;
+}
 #pins button,
 #forks button {
-  position: absolute;
-  left: 0;
-  top: 0;
+  border: none;
+  background: none;
   padding: 0;
   pointer-events: auto;
-  overflow: visible;
 }
 .marker {
   position: absolute;
-  left: 0;
   top: 0;
-  will-change: transform;
-  contain: layout style;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 0;
+  color: var(--ink);
 }
 .marker:hover,
 .marker:focus-within {
-  z-index: 3;
-}
-.marker[inert] {
-  pointer-events: none;
-}
-#pins .marker[inert] button {
-  pointer-events: none;
-}
-#pins button {
-  border: none;
-  background: none;
+  z-index: 2;
 }
 #pins .pin {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-}
-#pins .pin.group {
-  cursor: zoom-in;
+  width: var(--d);
+  height: var(--d);
+  position: relative;
+  flex: none;
 }
 .roundpic {
+  display: block;
+  overflow: hidden;
   width: 100%;
   height: 100%;
-  display: block;
-  border-radius: 50%;
   border: 1.5px solid var(--tone);
-  padding: 2px;
-  background: var(--white);
-  overflow: hidden;
+  border-radius: 50%;
+  padding: 1.5px;
+  background: color-mix(in srgb, var(--tone) 9%, var(--paper));
 }
 .roundpic .crop {
+  display: block;
+  border-radius: 50%;
+  overflow: hidden;
   width: 100%;
   height: 100%;
-  display: block;
   opacity: 0;
-  border-radius: 50%;
 }
 .roundpic .crop.ready {
   opacity: 1;
+  transition: opacity 0.15s linear;
 }
 .roundpic .crop > * {
-  border-radius: inherit;
+  display: block;
+  height: 100%;
+  width: 100%;
 }
 .explore {
-  display: grid;
-  place-items: center;
+  position: absolute;
+  right: -3px;
+  bottom: -1px;
+  border-radius: 50%;
   background: var(--tone);
   color: white;
-  width: clamp(16px, 27%, 22px);
-  aspect-ratio: 1;
-  border: 1.5px solid var(--white);
-  border-radius: 50%;
-  position: absolute;
-  right: 0;
-  bottom: 0;
+  border: 1.5px solid var(--paper);
+  padding: 1px;
 }
 .explore svg {
-  width: 82%;
-  height: 82%;
-  stroke-width: 2.2;
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
 }
 .marker:hover .roundpic,
 .marker.selected .roundpic {
   outline: 2px solid var(--tone);
   outline-offset: 2px;
 }
-.marker:hover b,
-.marker.selected b {
-  color: var(--tone);
-}
 #pins .caption {
   display: block;
-  left: calc(100% + 11px);
-  width: max-content;
-  max-width: var(--space);
   text-align: left;
-  top: calc(50% + var(--lift, 0px));
-  transform: translateY(-50%);
-  overflow-wrap: anywhere;
-}
-#pins .left .caption {
-  left: auto;
-  right: calc(100% + 11px);
-  text-align: right;
+  padding-right: 6px;
+  max-width: calc(100% - var(--d) - 10px);
 }
 .caption b {
-  font: 500 var(--fs)/1.04 var(--serif);
-  letter-spacing: -0.015em;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-wrap: balance;
-  padding-block: 1px;
+  font: 550 var(--f)/1.03 var(--serif);
+  display: block;
+  letter-spacing: -0.01em;
 }
-.caption:hover b {
+.species .caption b {
+  font-weight: 500;
+}
+.caption i {
+  font-weight: inherit;
+}
+.number {
+  font: 500 11px var(--sans);
+  color: var(--mute);
+  margin-left: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.marker:hover b,
+.marker.selected b {
   color: var(--green);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }
-.caption small,
 small,
 .minor {
   display: block;
@@ -383,59 +389,38 @@ small,
   font: 400 13px/1.4 var(--sans);
 }
 .caption small {
-  color: color-mix(in srgb, var(--tone) 75%, #152720);
-  margin-top: 2px;
+  line-height: 1.15;
+  font-size: clamp(11px, calc(var(--f) * 0.74), 13px);
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  margin-top: 2px;
 }
-#pins .stack .caption {
-  left: 50%;
-  right: auto;
-  top: auto;
-  bottom: calc(100% + 6px);
-  transform: translateX(-50%);
-  text-align: center;
+.clade .caption small {
+  color: color-mix(in srgb, var(--tone) 75%, #10251e);
 }
-#pins .stack.below .caption {
-  bottom: auto;
-  top: calc(100% + 6px);
-}
-.stack .caption small {
-  font-size: 12px;
-  line-height: 1.15;
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  text-wrap: balance;
-}
-#pins .thumbnail .caption {
-  display: none;
-}
-
-.hub,
-.fork {
-  font: 500 17px/1.15 var(--serif);
-  background: var(--paper);
-  border: none;
-}
-.hub {
-  border: 1px solid var(--tone);
-  border-radius: 50%;
-  font: italic 22px var(--serif);
-}
-.fork {
-  height: 23px;
-  white-space: nowrap;
-}
-.fork.meeting {
+#forks .fork {
   display: block;
-  color: var(--green);
-  font-weight: 650;
+  position: absolute;
+  padding: 1px 5px;
+  line-height: 1;
+  font-family: var(--serif);
+  background: #fbfaf5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #forks .fork:hover {
-  text-decoration: underline;
+  background: var(--pale);
+}
+#forks .meeting {
+  color: white;
+  background: var(--green);
+}
+@media (prefers-reduced-motion: reduce) {
+  .roundpic .crop.ready {
+    transition: none;
+  }
 }
 .roundpic img,
 .hero img,
@@ -917,9 +902,7 @@ article h3:first-child {
     padding: 0;
     font-size: 13px;
   }
-  #switch button svg {
-    display: none;
-  }
+
   #notes,
   #notes.west {
     bottom: 0;
@@ -1008,14 +991,8 @@ article h3:first-child {
     font-size: 12px;
     padding-inline: 3px;
   }
-  #pins .caption {
-    left: calc(100% + 7px);
-  }
   .caption small {
     font-size: 11.5px;
-  }
-  .hub {
-    font-size: 17px;
   }
 }
 @media (max-width: 380px) {
@@ -1062,9 +1039,6 @@ article h3:first-child {
   }
 }
 
-.fork {
-  background: #fbfaf5;
-}
 #notes .hero .hero {
   height: 100%;
   width: 100%;
@@ -1103,8 +1077,157 @@ article h3:first-child {
 }
 
 @media (max-height: 340px) {
-  .caption small,
-  .stack .caption small {
+  .caption small {
     display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  #key {
+    font-size: 10px;
+  }
+  #key > span:first-child {
+    padding-left: 10px;
+  }
+  .marker {
+    gap: 7px;
+  }
+}
+@media (max-width: 719px) {
+  #key > span:first-child {
+    visibility: hidden;
+    white-space: nowrap;
+    max-height: 12px;
+  }
+  #key {
+    font-size: 9px;
+  }
+  .number {
+    display: none;
+  }
+  #pins .caption {
+    padding-right: 0;
+  }
+  #scale {
+    margin-left: auto;
+  }
+  #zoom button {
+    width: 43px;
+  }
+  .marker {
+    gap: 6px;
+  }
+  .explore svg {
+    width: 11px;
+    height: 11px;
+  }
+}
+@media (max-height: 540px) {
+  #key {
+    display: none;
+  }
+  main {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+}
+
+.marker {
+  transform-origin: left center;
+}
+.caption b {
+  transform-origin: left center;
+}
+.clade .caption b {
+  white-space: nowrap;
+}
+.clade .caption .number {
+  display: inline-block;
+}
+.clade.compact .caption .number {
+  display: none;
+}
+.clade .caption {
+  background: var(--paper);
+}
+@media (max-width: 719px) {
+  .clade .caption .number {
+    display: none;
+  }
+}
+
+#trail .rung {
+  flex: 0 1 auto;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  color: var(--ink);
+  font: 500 17px/1.08 var(--serif);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#trail button.rung:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+#trail .rung small {
+  font: 500 10px/1.2 var(--sans);
+  margin-bottom: 2px;
+  color: var(--mute);
+}
+#trail .turn {
+  flex: none;
+  color: #758879;
+}
+#trail .rung:first-child {
+  flex-shrink: 1;
+}
+@media (max-width: 960px) {
+  #trail {
+    gap: 6px;
+  }
+  #trail .rung {
+    font-size: 15px;
+  }
+}
+@media (max-width: 719px) {
+  #trail {
+    height: 23px;
+  }
+  #trail .rung small {
+    display: none;
+  }
+}
+
+#forks button.parent {
+  text-align: left;
+}
+#forks button.parent::before {
+  content: attr(data-rank);
+  display: block;
+  font: 500 11px/1.5 var(--sans);
+  color: var(--mute);
+}
+#pins .paired b {
+  font-size: min(16px, var(--f));
+}
+#key > span:last-child {
+  white-space: nowrap;
+}
+@media (max-width: 719px) {
+  #key .detail {
+    display: none;
+  }
+  .clade .caption small {
+    font-size: 11px;
+  }
+}
+@media (min-width: 720px) {
+  #key .detail {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+    font-size: 12px;
   }
 }

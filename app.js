@@ -8,7 +8,7 @@ const btn = (act, label, cls = "") =>
 const closeBtn = (act) =>
   '<button class="close" data-do="' + act + '" aria-label="Close">' + icon("close") + "</button>";
 const here = () => location.href.split("#")[0];
-const hashFor = (id) => "#" + id + (circle ? "?circle" : "?tree");
+const hashFor = (id) => "#" + id + "?tree";
 const entryRoute = (n) => (n.leaf ? n.id : "notes/" + n.id);
 const route = () =>
   selection
@@ -37,15 +37,10 @@ function showBoth(a, b) {
   clearNotes();
   selection = null;
   hovered = null;
-  if (circle) {
-    halt();
-    circle = false;
-    cam = homeCamera();
-    setup();
-  }
   highlight = [a, b];
   barKey = "";
   navigationTarget = shared(a, b);
+  navigationWindow = null;
   framePair(a, b);
   writeHash("compare/" + a.id + "/" + b.id);
 }
@@ -56,20 +51,20 @@ function framePair(a, b, now = false) {
   for (let j = 0; j < 24; j++) {
     const z = (low + high) / 2;
     measure(z);
-    if (Math.abs(pos(a.mid) - pos(b.mid)) < h * 0.49) low = z;
+    if (Math.abs(pos(a.centre) - pos(b.centre)) < h * 0.49) low = z;
     else high = z;
   }
   measure(low);
-  const i = coord((pos(a.mid) + pos(b.mid)) / 2);
+  const i = coord((pos(a.centre) + pos(b.centre)) / 2);
   geometry();
   restore({ z: Math.max(0.001, low), i, a: 0.5 }, now ? 0 : 680);
 }
 function saveState() {
   const next = {
     ...cam,
-    circle,
     node: selection?.id,
     target: navigationTarget?.id,
+    range: navigationTarget && navigationWindow,
     scope: scope?.id,
     pair: highlight?.map((n) => n.id),
   };
@@ -81,12 +76,33 @@ function saveState() {
   }
   $("back").disabled = false;
 }
+// Use the source lineage here. A family or subfamily with one illustrated
+// descendant has no fork to draw, but still belongs in the reader's path.
+function lineageBar(n, preview) {
+  const chain = [];
+  for (let k = n; k && k !== life; k = k.originalParent || k.up) chain.unshift(k);
+  if (!chain.length) return "";
+  const limit = w < 560 ? 2 : w < 790 ? 3 : w < 1010 ? 4 : w < 1260 ? 5 : w < 1600 ? 6 : 8;
+  const shown = chain.slice(-limit);
+  return shown
+    .map((k) => {
+      const role = rankOf(k);
+      const info = "<small>" + esc(role) + "</small>" + scientific(k);
+      if (preview || !names[k.id]) return '<span class="rung" title="' + esc(k.sci) + '">' + info + "</span>";
+      return btn((k === n ? "info/" : "travel/") + k.id, info, "rung");
+    })
+    .join('<span class="turn" aria-hidden="true">›</span>');
+}
 function updateBar() {
-  const next =
-    (scope?.id || "") + "|" + circle + "|" + !!selection + "|" + !!states.length + "|" + (cam.z === 0);
+  const preview = !selection && !highlight && hovered;
+  const focal = selection || preview || (cam.z > 0 && aim?.n) || scope;
+  const next = [focal?.id, !!preview, !!selection, !!states.length, cam.z === 0, w].join("|");
   $("less").disabled = cam.z < 0.001;
   const band = bands.find((b) => cam.i <= b.hi);
   $("more").disabled = cam.z > limit - 0.01 || (cam.z > 0.5 && band.step >= tipSpacing - 0.01);
+  const scale = 2 ** cam.z;
+  const indicator = (scale < 10 ? scale.toFixed(1).replace(/\.0$/, "") : fmt(Math.round(scale))) + "×";
+  if ($("scale").textContent !== indicator) $("scale").textContent = indicator;
   if (barKey === next) return;
   barKey = next;
   $("back").disabled = !states.length && !selection && cam.z === 0;
@@ -97,20 +113,19 @@ function updateBar() {
       btn("clear", "Clear");
     return;
   }
-  const g = scope;
   $("trail").innerHTML =
-    g === life
+    focal === life
       ? "<span>" +
         fmt(tips.length) +
-        ' species</span><span class="more">Scroll to zoom · Select a mosaic to explore</span>'
-      : (g.up && g.up !== life ? btn("travel/" + g.up.id, scientific(g.up)) + " › " : "") +
-        btn("info/" + g.id, scientific(g)) +
-        '<span class="more">' +
-        fmt(g.size) +
-        " species</span>";
+        ' species</span><span class="more">Scroll to zoom · Drag to move · Select a mosaic to explore</span>'
+      : lineageBar(focal, preview);
 }
+
 function writeHash(id = route(), push = false) {
-  const target = hashFor(id);
+  let target = hashFor(id);
+  if (navigationWindow && navigationTarget?.id === id) {
+    target += "&from=" + order[navigationWindow.start].id + "&to=" + order[navigationWindow.end - 1].id;
+  }
   if (target !== location.hash) history[push ? "pushState" : "replaceState"]({}, "", target);
 }
 function closeModal() {
@@ -135,14 +150,7 @@ function hideNotes() {
   clearNotes();
   selection = null;
   const last = states.at(-1);
-  if (
-    last &&
-    !last.node &&
-    last.circle === circle &&
-    last.i === cam.i &&
-    last.z === cam.z &&
-    last.a === cam.a
-  ) {
+  if (last && !last.node && last.i === cam.i && last.z === cam.z && last.a === cam.a) {
     states.pop();
     savedTag = "";
   }
@@ -162,6 +170,7 @@ function back() {
   const state = states.pop();
   savedTag = "";
   navigationTarget = names[state?.target] || null;
+  navigationWindow = state?.range || null;
   if (!state) {
     whole(false);
     return;
@@ -169,14 +178,8 @@ function back() {
   closeModal();
   selection = null;
   clearNotes();
-  const switched = state.circle !== circle;
-  if (switched) {
-    circle = state.circle;
-    cam = homeCamera();
-    setup(false);
-  }
   if (state.pair) highlight = state.pair.map((id) => names[id]);
-  restore({ z: state.z, i: state.i, a: state.a }, switched ? 0 : 350);
+  restore({ z: state.z, i: state.i, a: state.a }, 350);
   if (state.node) {
     showNotes(names[state.node]);
     writeHash();
@@ -199,14 +202,14 @@ function whole(save = true) {
   restore(homeCamera(), 470);
   writeHash("life");
 }
-function travel(n, now = false) {
+function travel(n, now = false, range = null) {
   if (!now) saveState();
   closeModal();
   clearHighlight();
   stopPick();
   selection = null;
   clearNotes();
-  go(n, now);
+  go(n, now, range);
   if (n.leaf) showNotes(n);
   writeHash(n.id, !now);
 }
@@ -239,42 +242,12 @@ function select(n, fromSearch = false) {
   showNotes(n);
   writeHash(entryRoute(n), true);
 }
-// Each projection allocates a different fraction of the overview to a
-// branch. Match the fraction of its zoom range, from overview to individual
-// portraits. The fractional tip index is a position, not a species choice.
-function localZoomLimit(i) {
-  const band = bands.find((b) => i < b.hi) || bands.at(-1);
-  return Math.max(0.001, Math.log2(tipSpacing / band.base));
-}
-function layout(round) {
-  if (circle === round) return;
-  saveState();
-  const { i, z } = cam;
-  const fraction = Math.min(1, z / localZoomLimit(i));
-  const target = z && !highlight ? navigationTarget : null;
-  if (highlight) {
-    clearHighlight();
-    navigationTarget = null;
-  }
-  halt();
-  circle = round;
-  cam = homeCamera();
-  if (!circle && selection) notes.classList.add("west");
-  setup(false);
-  if (target) go(target, true);
-  else {
-    if (z > 0) cam = { z: fraction * localZoomLimit(i), i, a: circle ? homeAngle(i) : 0.5 };
-    render(true);
-  }
-  if (selection) positionNotes(selection);
-  writeHash();
-}
 function readHash() {
   let [id, opt] = location.hash.slice(1).split("?");
   if (!/^(compare|list|notes)\//.test(id) && id.includes("/") && names[id.split("/")[1]])
     id = id.split("/")[1];
   const options = new URLSearchParams(opt);
-  if (options.has("circle") || options.has("tree")) circle = options.has("circle");
+
   cam = homeCamera();
   clearNotes();
   selection = null;
@@ -304,8 +277,15 @@ function readHash() {
     else explainMissing();
   } else if (id && id !== "life") {
     const n = names[id];
-    if (n?.kids) travel(n, true);
-    else explainMissing();
+    if (n?.kids) {
+      const a = names[options.get("from")],
+        b = names[options.get("to")];
+      const range =
+        !n.leaf && a?.leaf && b?.leaf && a.start <= b.start && contains(n, a) && contains(n, b)
+          ? { start: a.start, end: b.end, size: b.end - a.start }
+          : null;
+      travel(n, true, range);
+    } else explainMissing();
   }
 }
 function explainMissing() {
@@ -367,20 +347,10 @@ function moreSources(n) {
     ? '<div class="records"><small>Further reading</small>' + sources.join(" ") + "</div>"
     : "";
 }
-function positionNotes(n) {
-  // In the straight view every portrait and caption is on the right,
-  // including when the visitor opens notes from a fork on the left.
-  const el = active.get(n)?.el || forks.get(n),
-    box = el?.getBoundingClientRect();
-  notes.classList.toggle(
-    "west",
-    !circle || (box ? box.x + box.width / 2 > w / 2 : Math.cos(homeAngle(n.mid)) > 0),
-  );
-}
 function showNotes(n) {
   selection = n;
   if (notes.hidden) {
-    positionNotes(n);
+    notes.classList.add("west");
     notesOrigin = document.activeElement === document.body ? plot : document.activeElement;
   }
   const action = n.leaf
@@ -424,7 +394,7 @@ function showNotes(n) {
   loadPics(notes);
   notes.hidden = false;
   notes.scrollTop = 0;
-  measureNotes();
+
   render();
   if (usingKeyboard && !modal.open) notes.focus({ preventScroll: true });
 }
@@ -583,7 +553,9 @@ function guide(methods = false) {
   dialog(
     "Exploring the tree",
     '<article class="guideText"><h3>Follow a branch</h3>' +
-      "<p>Scroll over a portrait or spread two fingers to see the branches below it. Drag to move along the tree. <b>Back</b> retraces your steps and <b>All life</b> returns to the whole tree.</p>" +
+      "<p>Read from left to right. Each fork connects groups that share an ancestor. A dotted line leads to examples of a group that branches further on the page. Its count includes the species in those smaller groups too.</p>" +
+      "<p>Scroll or pinch over a species to follow it as new portraits appear alongside it. Drag up or down to follow neighbouring branches. <b>Back</b> retraces your steps and <b>All life</b> returns to the whole tree.</p>" +
+      "<p>Point to a portrait to see its lineage along the bottom. A bracket brings several rows under one name. A group can appear again as more of its branches come into view.</p>" +
       "<p>Select a mosaic to zoom into a group, or its name to open the notes. A single portrait opens the notes for one species. Select the picture in the notes to see it in detail with its credit and licence.</p>" +
       "<h3>Read the names</h3><p>The scientific name comes first, followed by the common name where available. Genus and species names appear in italics. Two names joined by a plus sign identify the branch where those lineages meet.</p>" +
       "<p>A dagger (†) marks an extinct species or a branch whose members here are all extinct. In <b>Browse</b>, the <b>Living species</b> filter includes every species without that mark. Records can be incomplete.</p>" +
@@ -1029,8 +1001,6 @@ $("compareBtn").onclick = () => startPair(selection?.leaf ? selection : null);
 $("guide").onclick = () => guide();
 $("back").onclick = back;
 $("whole").onclick = $("brand").onclick = () => whole();
-$("treeView").onclick = () => layout(false);
-$("ringView").onclick = () => layout(true);
 function step(z) {
   checkpoint();
   zoom(z);
@@ -1083,7 +1053,7 @@ new ResizeObserver(() => {
   else {
     setup(false);
     if (highlight) framePair(...highlight, true);
-    else go(navigationTarget, true);
+    else go(navigationTarget, true, navigationWindow);
   }
 }).observe(plot);
 readHash();

@@ -2,6 +2,7 @@
 // including the touch checks at double device pixel ratio.
 const { chromium } = require(process.env.PW_PATH || "playwright");
 const assert = require("node:assert/strict");
+const { installPortraitProbe } = require("./motion.cjs");
 const site = process.argv[2] || require("node:url").pathToFileURL(process.cwd() + "/index.html").href;
 
 const project = (view, point) => ({
@@ -40,12 +41,12 @@ async function open(browser, mobile) {
   await page.waitForSelector("#plot .pin");
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => !flight);
+  await page.evaluate(installPortraitProbe);
   await page.evaluate(() => {
     // Use the measured plot centre so a shifted header or stale input
     // offset cannot accidentally pass both sides of the same calculation.
     const snapshot = (pin) => {
       const rect = document.getElementById("plot").getBoundingClientRect();
-      const box = pin?.isConnected && pin.getBoundingClientRect();
       return {
         x: cam.x,
         y: cam.y,
@@ -56,14 +57,14 @@ async function open(browser, mobile) {
         cx: rect.left + rect.width / 2,
         cy: rect.top + rect.height / 2,
         animating: !!flight,
-        pin: box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null,
+        pin: pin?.isConnected ? window.drawnCentre(pin) : null,
       };
     };
     const probe = (window.posterGestureProbe = { snapshot, wheels: [] });
     window.addEventListener(
       "wheel",
       (e) => {
-        const pin = e.target.closest(".pin");
+        const pin = e.target.closest(".pin, .specimen");
         const trace = {
           x: e.clientX,
           y: e.clientY,
@@ -219,6 +220,29 @@ async function desktop(browser) {
   sameView(outer, await drag(from, { x: from.x + 85, y: from.y + 80 }), "Repeated pull against the edge");
   await page.locator("#whole").click();
   sameView(home, await settle(), "Fit after reaching the bounds");
+  // Go through the poster into a full photographic collection. Even
+  // between cells, a click must never reach a covered poster button.
+  const kingfisher = await page.locator(".pin[data-id='alcedo-atthis']").evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return { id: el.dataset.id, x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+  });
+  for (let i = 0; i < 3; i++) await wheel(kingfisher, -300, true);
+  const collection = await page.evaluate(({ x, y }) => {
+    const specimen = document.elementFromPoint(x, y)?.closest(".specimen")?.dataset.id;
+    const plot = document.querySelector("#plot").getBoundingClientRect();
+    const leaks = new Set();
+    for (let y = plot.top + 12; y < plot.bottom; y += 24) {
+      for (let x = plot.left + 12; x < plot.right; x += 24) {
+        const covered = document.elementFromPoint(x, y)?.closest(".pin");
+        if (covered) leaks.add(covered.dataset.id);
+      }
+    }
+    return { specimen, leaks: [...leaks] };
+  }, kingfisher);
+  assert.equal(collection.specimen, kingfisher.id, "The full collection lost the focal species");
+  assert.deepEqual(collection.leaks, [], "A click on the collection can reach the covered poster");
+  for (let i = 0; i < 3; i++) await wheel(kingfisher, 300, true);
+  sameView(home, await view(), "Reverse zoom through the collection");
   // The frog poster shows one subtree. Repeat the checks on a
   // species portrait there so the authored overview cannot mask a bug in
   // the placement of smaller groups.
@@ -308,12 +332,16 @@ async function mobile(browser) {
   // change either the focal point or the final magnification.
   await page.locator("#more").tap();
   await page.locator("#more").tap();
+  await page.locator("#more").tap();
   const nearLimit = await settle();
+  const maximum = await page.evaluate(() => limit);
+  assert(nearLimit.z < maximum && nearLimit.z + Math.log2(100 / 30) > maximum, "Pinch must cross the limit");
   const span = (d) => [-1, 1].map((s, i) => ({ id: i + 1, x: midpoint.x + s * d, y: midpoint.y }));
   await send("touchStart", span(30));
   for (const d of [40, 60, 80, 100, 80, 60, 40, 30]) {
     await send("touchMove", span(d));
-    if (d === 100) assert(Math.abs((await settle()).z - (await page.evaluate(() => limit))) < 0.001);
+    const expected = Math.min(maximum, nearLimit.z + Math.log2(d / 30));
+    assert(Math.abs((await settle()).z - expected) < 0.001, "Pinch failed to track the limit at " + d);
   }
   await send("touchEnd", []);
   sameView(nearLimit, await settle(), "Reversal past the zoom limit");

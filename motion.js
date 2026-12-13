@@ -1,20 +1,22 @@
 "use strict";
 let wheelPoint = null,
-  velocity = 0,
-  lastTick = 0,
   wheelMotion = false,
   pivot;
 function halt() {
   if (frame) cancelAnimationFrame(frame);
   frame = flight = null;
   wheelMotion = false;
-  velocity = lastTick = 0;
   wheelPoint = null;
   pivot = null;
 }
 function bound(view) {
   view.z = Math.min(limit, view.z);
   if (view.z < 1e-8) return homeCamera();
+  if (fieldView && view.z > opening) {
+    fieldBounds(view);
+    return view;
+  }
+  if (fieldView) view = posterCamera(view);
   const k = unit * 2 ** view.z;
   for (const [key, d, len] of [
     ["x", w, chart.width],
@@ -52,20 +54,20 @@ function restore(next, ms = 390) {
   }
   frame = requestAnimationFrame(animate);
 }
-function changeChart(root, first, pair, next, now = false) {
+function changeChart(root, first, pair, next, now = false, saved) {
   halt();
   const old = active.get(root);
   const origin = old && { x: old.x, y: old.y };
   hovered = focusNode = null;
   plot.style.cursor = "";
   install(root, w / h < 1.06, first, pair);
-  cam = bound(next || homeCamera());
+  cam = saved ? returnField(saved, next.z) : bound(next || homeCamera());
   render();
   if (usingKeyboard && !now) {
     const el = active.get(root)?.el;
     (el && !el.inert ? el : plot).focus({ preventScroll: true });
   }
-  if (!now && !reduced.matches) {
+  if (!now && !reduced.matches && !saved) {
     const p = active.get(root);
     const delta = origin && p ? { x: origin.x - p.x, y: origin.y - p.y } : { x: 0, y: 0 };
     const initial = "translate(" + delta.x + "px," + delta.y + "px) scale(" + (origin ? 0.45 : 0.9) + ")";
@@ -82,7 +84,7 @@ function changeChart(root, first, pair, next, now = false) {
 }
 function go(n, now = false) {
   if (n.leaf) {
-    if (!now && active.has(n) && !active.get(n).el.inert) {
+    if (!now && !fieldView && active.has(n) && !active.get(n).el.inert) {
       render();
       return;
     }
@@ -97,44 +99,73 @@ function anchored(z, p, x = p.sx, y = p.sy) {
   const k = unit * 2 ** z;
   return bound({ z, x: p.x - (x - w / 2) / k, y: p.y - (y - h / 2) / k });
 }
+// Each input contributes one finite, smoothly accelerating and braking
+// movement. Sample them by time so additional ticks overlap without
+// restarting the easing, and a continuous stream has steady speed.
 function advance(t) {
-  const dt = clamp((t - lastTick) / 1000, 0.001, 0.04);
-  lastTick = t;
-  const k = 33,
-    e = cam.z - flight.z,
-    v = velocity + k * e,
-    decay = Math.exp(-k * dt);
-  velocity = (velocity - k * v * dt) * decay;
-  const next = flight.z + (e + v * dt) * decay;
-  const done = Math.abs(next - flight.z) < 0.0005 && Math.abs(velocity) < 0.026;
-  cam = anchored(done ? flight.z : clamp(next, 0, limit), pivot);
+  const { steps } = flight;
+  let z = flight.z;
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const { start, ms, delta } = steps[i];
+    // A wheel event can arrive just after this frame's timestamp.
+    const elapsed = Math.max(1, t - start);
+    if (elapsed >= ms) steps.splice(i, 1);
+    else z -= delta * (1 - ramp(0, ms, elapsed));
+  }
+  // A busy browser can miss a frame during image decoding. Bound the
+  // catch-up distance, especially while entering or leaving a branch.
+  const stride = cam.z > opening && cam.z < filled ? 0.094 : 0.135;
+  z = clamp(z, cam.z - stride, cam.z + stride);
+  const crossing = fieldView && cam.z > opening && z <= opening;
+  cam = anchored(z, pivot);
+  if (crossing) pivot = anchor(cam, pivot.sx, pivot.sy);
+  const done = !steps.length && z === flight.z;
   if (done) {
     frame = flight = null;
-    velocity = 0;
     wheelMotion = false;
   }
   render();
   if (!done) frame = requestAnimationFrame(advance);
   else refreshWheelHover();
 }
-function zoom(amount, x = w / 2, y = h / 2) {
+function zoom(amount, x, y) {
+  const fromControl = x === undefined;
+  x ??= w / 2;
+  y ??= h / 2;
   if (!amount) return;
-  if (flight && !wheelMotion) halt();
-  const origin = flight?.z ?? cam.z;
-  const z = clamp(origin + amount, 0, limit);
-  if (z === origin) return;
+  if (flight && (!wheelMotion || reduced.matches)) halt();
+  let path = flight;
+  if (path && amount * (path.z - cam.z) < 0) {
+    // Reverse from the last frame the reader saw. If half a notch has
+    // appeared, the matching reverse notch should undo exactly that half.
+    const span = path.z - path.origin;
+    const played = (cam.z - path.origin) / span;
+    halt();
+    path = { origin: cam.z, z: cam.z, steps: [], retrace: Math.abs(span), played };
+  }
+  path ??= { origin: cam.z, z: cam.z, steps: [], retrace: 0, played: 1 };
+  const undo = Math.min(path.retrace, Math.abs(amount));
+  path.retrace -= undo;
+  amount -= Math.sign(amount) * undo * (1 - path.played);
+  const z = clamp(path.z + amount, 0, limit);
+  const delta = z - path.z;
+  if (!delta) return;
   hovered = null;
   pivot = anchor(cam, x, y);
+  beginField(z, pivot, fromControl);
   if (reduced.matches) {
     cam = anchored(z, pivot);
     render();
     return;
   }
-  if (velocity * (z - cam.z) < 0) velocity = 0;
-  flight = { z };
+  // Short, fine trackpad inputs follow the fingers closely. A coarse
+  // wheel notch or a keyboard step needs more time to cover its distance.
+  const ms = Math.min(350, 60 + 330 * Math.abs(delta));
+  path.steps.push({ start: performance.now(), ms, delta });
+  path.z = z;
+  flight = path;
   if (!wheelMotion) {
     wheelMotion = true;
-    lastTick = performance.now() - 7;
     frame = requestAnimationFrame(advance);
   }
 }
@@ -160,6 +191,7 @@ function flushDrag() {
     // Returning both fingers to their starting positions restores the view.
     pinchStart ??= { z: cam.z, dist: old.dist, pivot: anchor(cam, old.x, old.y) };
     const z = clamp(pinchStart.z + Math.log2(next.dist / pinchStart.dist), 0, limit);
+    beginField(z, pinchStart.pivot);
     cam = anchored(z, pinchStart.pivot, next.x, next.y);
     render();
   } else pan(old.x - next.x, old.y - next.y);

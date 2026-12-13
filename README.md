@@ -10,13 +10,17 @@ Follow the ancestry of living and extinct organisms and see where two lineages m
 
 Start at the kingfisher. Follow its branch through **Birds** and **Reptiles** towards **Life**. Each named circle on the way is a group the kingfisher belongs to. At a fork, two or more branches share an ancestor.
 
-Scroll or pinch to magnify the same drawing. Smaller branches, pictures and scientific names appear between the main ones. Drag in any direction. **Back** retraces your steps and **All life** restores the overview. Older links to either layout still open the corresponding group or species.
+Scroll or pinch over a group. Smaller branches and names appear first. Keep zooming to see the portraits of every species in the group. Zoom over an individual portrait to follow that species into a collection of its relatives. Point to any picture to see its lineage.
+
+Use **+** to explore the entire collection for the current chart. Drag the pictures or use the little map below them to travel further. Its white rectangle shows the area in view. Zoom out to return to the branches. **Back** retraces your steps and **All life** restores the overview. Older links to either layout still open the corresponding group or species.
 
 Select a coloured circle to open a chart for that group. Try [Mammals](https://davidfreeborn.github.io/all-life/#mammals) and follow the branches that lead to a platypus, a koala and a whale. Select the root of the current chart for group notes. Select a portrait for species notes, then the photograph in the notes for the full frame, creator and licence.
 
 Point to a species or use Tab to see its lineage along the bottom of the chart. Even a family with only one illustrated genus has a place in that path. Try [the genus *Craugastor*](https://davidfreeborn.github.io/all-life/#frogs~Neobatrachia~Hyloidea~Craugastoridae~Craugastorinae~Craugastor), which includes 16 species in this collection.
 
-Each chart shows a selection. Smaller screens show fewer examples. **Browse** lists all illustrated species in the current group, including those in its subgroups. **Search** covers the full collection.
+The opening drawing shows examples. The [complete collection](https://davidfreeborn.github.io/all-life/#collection/life) has one place for each illustrated species. Within a column, each heading names the closest group shared by the pictures below it, up to the next heading. Large groups can occupy several sets of pictures. Distance between pictures has no evolutionary scale.
+
+Open [Stuart’s robber frog among its relatives](https://davidfreeborn.github.io/all-life/#collection/frogs/craugastor-xucanebi) or [the mammals collection](https://davidfreeborn.github.io/all-life/#collection/mammals). From a species entry on the tree, **See with relatives** opens its picture in a group. **Search** covers the full collection.
 
 **Browse** lets you filter the photographic index by branch and by living or extinct species. The Living filter includes all species without a recorded extinction here. Some records are incomplete, so this filter alone cannot establish whether a species survives. Copy the address to share a filtered page, such as [extinct species](https://davidfreeborn.github.io/all-life/#list/life/0/1). The link button in a group’s notes shares the notes themselves, as in [Caniformia](https://davidfreeborn.github.io/all-life/#notes/dogsplus?tree).
 
@@ -53,6 +57,7 @@ Open `index.html` in a modern browser or serve the repository as static files. G
 - `species.js` builds the tree and indexes the images. Every group occupies a continuous interval of species. `specimens.js` gives priority to distinctive representatives of different branches. `labels.js` supplies short group names.
 - The seven `*-chart.js` files and `pocket-mammals.js` place the portraits and major forks in the main drawings. `atlas.js` lays out the other charts, comparison views and captions. Every group connects to its closest ancestor in that drawing, using the original tree. A single line can span several intermediate groups.
 - `details.js` fits smaller branches and names into the space around the principal stems. Positions are set before the first frame. `map.js` draws the chart and `motion.js` moves the view around the point under the pointer or between the fingers. `app.js` handles navigation, notes and comparison.
+- `collection.js` places the species in a branch on plates of up to 16 portraits. It favours breaks at forks in the tree. Only the visible region needs to be painted. The coordinates stay fixed as you magnify it. `previews.js` loads the small image sheets first and limits concurrent requests. After motion stops, larger local images replace close-up previews.
 - `catalog.js` and `catalog/` retain the larger name index used during the build. The browser only uses the small manifest for the original species placements.
 
 ## Sources and rebuilding
@@ -87,6 +92,7 @@ This release includes the public index and images. Changes to live sources can p
 - Run `node tools/continuity.cjs` to check the ancestry and geometry of every group’s initial drawing in wide and narrow layouts. It also checks the short names in search and traces a zoom in both directions for each of the seven main drawings.
 - Run `node tools/layout.cjs` for touch, partial transitions, legacy links, comparison visibility and reduced motion in Chrome.
 - Run `node tools/gestures.cjs` to check pointer anchoring, reversal, dragging and two-finger pinches with moving and stationary centres.
+- Run `node tools/collection.cjs` to check every species placement and heading in every group against the source tree. It also checks a sample of rendered photos, links and notes. Run `node tools/explore.cjs` for navigation through the collection, its miniature map, screen rotation and direct species links. Both accept an optional deployed URL.
 - Run `node tools/motion.cjs` to sample 150 successive wheel inputs in each direction over each of two species at 1440 × 900. It checks uninterrupted scale changes, portrait identity, drift, reversal and requests for full image packets. Each series gives the sample count, median, 95th percentile and maximum. The render time measures JavaScript and canvas calls in milliseconds. The frame interval measures milliseconds between successive browser animation callbacks.
 - Run `node tools/check_ancestry.cjs` to check rank order and relative counts for every species and exercise the lineage and relatives controls. Set `CHANNEL=chrome` to use system Chrome.
 - Run `node tools/check_credits.cjs` to compare every rendered credit and both links with the original metadata. It uses the local records and does not request third-party pages.

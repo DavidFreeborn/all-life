@@ -22,35 +22,43 @@ function previewSlots() {
 // out of the filter kernel. The editorial sheets have double resolution.
 const getPreview = (() => {
   const slots = previewSlots();
+  // A 512px sheet costs 1 MiB decoded, and the first eight cost 4 MiB
+  // each. Keep at most 72 MiB of decoded sheets, plus six in flight.
+  const capacity = 48,
+    parallel = 6;
   const loaded = new Map();
-  const waiting = new Map();
-  const failed = new Map();
-  const active = new Set();
-  let tick = 0;
+  const waiting = new Set();
+  const active = new Map();
+  const retryAt = new Float64Array(Math.ceil(tips.length / 64));
+  let frame,
+    tick = 0;
 
   function repaint() {
     tick = 0;
     if (typeof previewReady === "function") previewReady();
   }
 
+  // Map insertion order is the eviction order. In a canvas frame only
+  // promote the chosen sheets, or a crowded view could evict its own
+  // portraits on every repaint.
+  function touch(key) {
+    const cells = loaded.get(key);
+    loaded.delete(key);
+    loaded.set(key, cells);
+  }
+
   function pump() {
-    while (active.size < 8 && waiting.size) {
-      // Serve the latest visible parts of the tree before older requests.
-      let key,
-        latest = -1;
-      for (const [id, timestamp] of waiting) {
-        if (timestamp > latest) {
-          key = id;
-          latest = timestamp;
-        }
-      }
+    for (const key of waiting) {
+      if (active.size >= parallel) break;
       waiting.delete(key);
-      active.add(key);
       const img = new Image();
+      active.set(key, img);
       img.decoding = "async";
       img.src = "previews/" + key + ".webp";
       img.decode().then(
         () => {
+          if (active.get(key) !== img) return;
+          active.delete(key);
           const stride = key < 8 ? 128 : 64;
           const cells = Array.from({ length: 64 }, (_, i) => ({
             img,
@@ -58,42 +66,76 @@ const getPreview = (() => {
             y: (i >> 3) * stride + stride / 32,
             s: (stride * 15) / 16,
           }));
-          loaded.set(key, { cells, used: performance.now() });
-          active.delete(key);
-          if (loaded.size > 52) {
-            for (const [old, sheet] of loaded) {
-              if (old > 0 && performance.now() - sheet.used > 750) loaded.delete(old);
-              if (loaded.size <= 52) break;
-            }
-          }
+          if (loaded.size >= capacity) loaded.delete(loaded.keys().next().value);
+          loaded.set(key, cells);
           if (!tick) tick = requestAnimationFrame(repaint);
           pump();
         },
         () => {
+          if (active.get(key) !== img) return;
           active.delete(key);
-          failed.set(key, performance.now());
+          retryAt[key] = performance.now() + 5000;
           pump();
         },
       );
     }
   }
 
-  function request(key) {
-    if (active.has(key)) return;
-    if (failed.has(key) && performance.now() - failed.get(key) < 5000) return;
-    waiting.set(key, performance.now());
-    pump();
-  }
-  request(0);
-  return function getPreview(n) {
+  // Pass the diameter in CSS pixels. Tiny portraits may reuse a sheet
+  // that is already here but never initiate an image request.
+  function preview(n, diameter = 32) {
     const slot = slots[(n.leaf ? n : n.rep).lo] - 1;
     const key = slot >> 6;
-    const sheet = loaded.get(key);
-    if (sheet) {
-      sheet.used = performance.now();
-      return sheet.cells[slot & 63];
+    const cells = loaded.get(key);
+    if (diameter >= 8) {
+      if (frame) {
+        const entry = frame.get(key);
+        if (entry) {
+          entry.diameter = Math.max(entry.diameter, diameter);
+          entry.count++;
+        } else frame.set(key, { key, diameter, count: 1 });
+      } else if (cells) touch(key);
+      else if (!active.has(key) && !waiting.has(key) && retryAt[key] <= performance.now()) {
+        // The original DOM charts request portraits individually.
+        if (waiting.size >= capacity) waiting.delete(waiting.values().next().value);
+        waiting.add(key);
+        pump();
+      }
     }
-    request(key);
-    return null;
+    return cells?.[slot & 63] ?? null;
+  }
+
+  // Bracket a complete canvas draw, including cache hits. Rank whole
+  // sheets before starting work, giving the largest portraits priority
+  // and breaking ties in favour of those covering more visible species.
+  preview.beginFrame = () => {
+    frame = new Map();
   };
+  preview.endFrame = () => {
+    const ranked = [...frame.values()].sort(
+      (a, b) => b.diameter - a.diameter || b.count - a.count || a.key - b.key,
+    );
+    frame = null;
+    waiting.clear();
+    const now = performance.now();
+    const keep = new Set();
+    for (const { key } of ranked) {
+      if (retryAt[key] > now) continue;
+      keep.add(key);
+      if (loaded.has(key)) touch(key);
+      else if (!active.has(key)) waiting.add(key);
+      if (keep.size === capacity) break;
+    }
+    for (const [key, img] of active) {
+      if (keep.has(key)) continue;
+      // An aborted decode may settle after another request for the same
+      // sheet. Both callbacks above check identity, including on failure.
+      active.delete(key);
+      img.removeAttribute("src");
+    }
+    pump();
+  };
+  waiting.add(0);
+  pump();
+  return preview;
 })();

@@ -27,14 +27,8 @@ function compactView() {
   return w / h >= 1.06 && (w < 980 || h < 485);
 }
 function install(root, narrow, first, pair) {
+  clearField();
   chart = makeChart(root, narrow, first, pair, compactView());
-  const header = $("chartName");
-  header.textContent = root === life ? "The Tree of Life" : plainName(root);
-  header.title =
-    root === life ? "All life" : header.textContent + " · " + fmt(root.size) + " illustrated species";
-  $("brand").setAttribute("aria-label", header.textContent + " · Show all life");
-  $("browse").title =
-    "Browse all " + fmt(root.size) + " illustrated species" + (root === life ? "" : " in " + plainName(root));
   scope = root;
   letterChart(chart);
   engrave(chart);
@@ -42,11 +36,12 @@ function install(root, narrow, first, pair) {
 }
 function fit() {
   unit = Math.min(w / chart.width, h / chart.height) * 0.976;
-  // Stop once even the small portraits are legible. Beyond that the
-  // spacing of two neighbouring forks can exceed the entire screen.
-  limit = clamp(Math.log2(4.55 / unit), 2.1, 2.85);
+  // Comparisons keep their two paths visible instead of opening a gallery.
+  limit = chart.pair ? clamp(Math.log2(4.55 / unit), 2.1, 2.85) : 4.25;
 }
 function setup(draw = true) {
+  const saved = fieldState();
+  const z = cam.z;
   const box = plot.getBoundingClientRect();
   plotLeft = box.left;
   plotTop = box.top;
@@ -56,6 +51,9 @@ function setup(draw = true) {
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  glass.width = canvas.width;
+  glass.height = canvas.height;
+  brush.setTransform(dpr, 0, 0, dpr, 0, 0);
   const narrow = w / h < 1.06;
   if (!chart || chart.narrow !== narrow || chart.compact !== compactView()) {
     halt();
@@ -70,14 +68,16 @@ function setup(draw = true) {
     }
     cam = homeCamera();
   } else fit();
+  if (saved && draw) cam = returnField(saved, z);
   if (draw) render();
 }
-function screen(p) {
+function screen(p, view = cam) {
   const k = unit * 2 ** cam.z;
-  return { x: w / 2 + (p.x - cam.x) * k, y: h / 2 + (p.y - cam.y) * k };
+  return { x: w / 2 + (p.x - view.x) * k, y: h / 2 + (p.y - view.y) * k };
 }
 function previewReady() {
   for (const p of active.values()) if (!p.loaded) paintPortrait(p);
+  if (fieldView && !flight && !fieldFrame) fieldFrame = requestAnimationFrame(refreshField);
 }
 function paintPortrait(p) {
   const { n, crop } = p;
@@ -150,7 +150,7 @@ function pin(point) {
     cap.append(latin);
     p.formal = latin;
   }
-  $("pins").append(el);
+  $("treePlane").append(el);
   return p;
 }
 // Use the small shared sheets throughout a gesture. Request a larger
@@ -161,6 +161,8 @@ function requestDetail() {
   if (flight || pointers.size) return;
   detailTimer = setTimeout(() => {
     if (flight || pointers.size) return;
+    if (fieldView) resolveField();
+    if (fieldView && cam.z >= filled) return;
     for (const p of active.values()) {
       if (!p.n.leaf || p.bigger || p.el.inert || p.radius <= 46) continue;
       p.bigger = true;
@@ -176,37 +178,26 @@ function requestDetail() {
     }
   }, 200);
 }
-// Scale determines which details fit. Once the camera rests, complete
-// any partial fade without moving a single branch. If the gesture resumes
-// mid-fade, interpolate from the last painted value towards the next end.
-let fadeFrame, lastScale, lastChart, stoppedAt, settling, unfinished;
-function finishDetail(point, key, raw) {
-  if (raw === 0 || raw === 1 || reduced.matches) {
-    if (point.fades) delete point.fades[key];
-    return Math.round(raw);
-  }
-  const states = (point.fades ??= {});
-  const item = (states[key] ??= { raw, value: raw, from: raw });
-  if (raw !== item.raw) {
-    const remainder = raw < item.raw ? raw / item.raw : (1 - raw) / (1 - item.raw);
-    item.from = raw + (item.value - item.raw) * remainder;
-    item.raw = raw;
-  } else if (!settling) item.from = item.value;
-  item.value = mix(item.from, Math.round(raw), settling);
-  if (settling < 1 && item.value !== Math.round(raw)) unfinished = true;
-  return item.value;
+// Opacity is a function of scale alone. Pausing between two levels never
+// starts another animation or rolls back a partly revealed branch.
+function detail(raw) {
+  return reduced.matches ? Math.round(raw) : raw;
 }
 function render() {
   const k = unit * 2 ** cam.z,
     track = focusNode || hovered || selection;
-  const now = performance.now();
-  if (fadeFrame) cancelAnimationFrame(fadeFrame);
-  fadeFrame = 0;
-  if (lastScale !== k || lastChart !== chart || flight) stoppedAt = now;
-  lastChart = chart;
-  lastScale = k;
-  settling = ramp(55, 210, now - stoppedAt);
-  unfinished = false;
+  const covered = !!fieldView && cam.z >= filled;
+  $("pins").inert = covered;
+  if (covered) {
+    requestDetail();
+    drawField();
+    updateBar();
+    return;
+  }
+  const view = posterCamera(cam);
+  const magnification = 2 ** cam.z;
+  $("treePlane").style.transform =
+    "translate(" + (w / 2 - view.x * k) + "px," + (h / 2 - view.y * k) + "px) scale(" + magnification + ")";
   ctx.clearRect(0, 0, w, h);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -214,14 +205,11 @@ function render() {
   const checked = highlight || [];
   const positions = new Map();
   for (const [n, p] of chart.points) {
-    const { x, y } = screen(p);
+    const { x, y } = screen(p, view);
     const inscription =
-      p.inscription !== undefined
-        ? finishDetail(p, "label", ramp(p.inscription, p.inscription + 0.52, cam.z))
-        : 1;
+      p.inscription !== undefined ? detail(ramp(p.inscription, p.inscription + 0.52, cam.z)) : 1;
     const d = (p.baseRadius !== undefined ? mix(p.baseRadius, p.r, inscription) : p.r) * k;
-    const opacity =
-      p.reveal === undefined ? 1 : finishDetail(p, "branch", ramp(p.reveal, p.reveal + 0.31, cam.z));
+    const opacity = p.reveal === undefined ? 1 : detail(ramp(p.reveal, p.reveal + 0.46, cam.z));
     positions.set(p, { x, y, d, opacity, inscription });
   }
   for (const [n, p] of chart.points) {
@@ -283,22 +271,44 @@ function render() {
     const radius = Math.min(d, n.leaf ? 119 : 135);
     const scale = radius / point.r;
     p.radius = radius;
-    style.transform = "translate(" + x + "px," + y + "px) translate(-50%,-50%)";
-    style.width = style.height = 2 * radius + "px";
-    style.opacity = opacity;
-    style.setProperty("--rim", clamp(2.8 * scale, 1.55, 5) + "px");
+    // Lay out each pin at a stable size. The frame transform moves the
+    // photograph, rim and caption as one without reflowing every label.
+    const baseRadius = point.r * unit;
+    const zoom = radius / baseRadius;
+    const factor = radius === point.r * k ? 1 : zoom / magnification;
+    if (p.factor !== factor || p.layoutRadius !== baseRadius) {
+      style.transform =
+        "translate(" +
+        point.x * unit +
+        "px," +
+        point.y * unit +
+        "px) translate(-50%,-50%) scale(" +
+        factor +
+        ")";
+      p.factor = factor;
+    }
+    if (p.layoutRadius !== baseRadius) {
+      p.layoutRadius = baseRadius;
+      style.width = style.height = 2 * baseRadius + "px";
+    }
+    if (p.shown !== opacity) {
+      style.opacity = opacity;
+      p.shown = opacity;
+    }
+    if (n.leaf) style.setProperty("--rim", clamp(2.8 * unit, 1.55 / zoom, 5 / zoom) + "px");
     const legible = !!point.text && inscription > 0.45;
     const base = p.base * scale;
     if (!n.leaf) cap.style.opacity = inscription;
-    const font = n.leaf ? Math.min(base, 27) : Math.min(base, 36);
-    if (p.hint)
-      p.hint.style.opacity =
-        finishDetail(point, "hint", ramp(78, 100, radius) * ramp(0.4, 0.9, cam.z)) * inscription;
+    const font = Math.min(p.base * unit, (n.leaf ? 27 : 36) / zoom);
+    if (p.hint) {
+      p.hint.style.opacity = detail(ramp(78, 100, radius) * ramp(0.4, 0.9, cam.z)) * inscription;
+      if (radius > 78) p.hint.style.fontSize = 14 / zoom + "px";
+    }
     cap.style.fontSize = font + "px";
     if (n.leaf) {
       const [u, v] = vicinity[point.site.side];
-      const dx = u * (radius + 0.34 * font),
-        dy = v * (radius + 0.34 * font);
+      const dx = u * (baseRadius + 0.34 * font),
+        dy = v * (baseRadius + 0.34 * font);
       cap.style.transform =
         "translate(" +
         dx +
@@ -310,19 +320,19 @@ function render() {
         Math.sign(v) * 50 +
         "%)";
       cap.style.textAlign = u > 0 ? "left" : u < 0 ? "right" : "center";
-      cap.style.opacity = finishDetail(point, "caption", ramp(6.2, 10, base));
+      cap.style.opacity = detail(ramp(6.2, 10, base));
     }
     if (p.formal) {
-      const alpha = finishDetail(
-        point,
-        "latin",
+      const alpha = detail(
         point.r < 20 ? 0 : n.leaf ? ramp(3.1, 3.95, k) * ramp(0.8, 1.35, cam.z) : ramp(1.35, 2.05, scale),
       );
-      if (!n.leaf && p.lines > 1) cap.style.fontSize = Math.min(font, radius * (0.55 - 0.13 * alpha)) + "px";
+      if (!n.leaf && p.lines > 1)
+        cap.style.fontSize = Math.min(font, baseRadius * (0.55 - 0.13 * alpha)) + "px";
       p.formal.hidden = alpha === 0;
+      p.formal.style.opacity = alpha;
       if (alpha > 0) {
-        p.formal.style.fontSize = Math.min(p.formalBase * scale, n.leaf ? 22 : radius * 0.29, 22) + "px";
-        p.formal.style.opacity = alpha;
+        p.formal.style.fontSize =
+          Math.min(p.formalBase * unit, n.leaf ? 22 / zoom : baseRadius * 0.29, 22 / zoom) + "px";
         p.formal.style.height = alpha * 1.17 + "em";
       }
     }
@@ -331,8 +341,13 @@ function render() {
     el.classList.toggle("route", !!onPath);
     el.classList.toggle("traced", checked.includes(n));
     if (checked.includes(n)) el.dataset.trace = n === checked[0] ? "A" : "B";
-    el.inert = opacity < 0.48 || x < 0 || y < 0 || x > w || y > h;
-    el.tabIndex = legible ? 0 : -1;
+    const hidden = opacity < 0.48 || x < 0 || y < 0 || x > w || y > h;
+    if (el.inert !== hidden) el.inert = hidden;
+    const tab = legible ? 0 : -1;
+    if (p.tab !== tab) {
+      el.tabIndex = tab;
+      p.tab = tab;
+    }
   }
   for (const [n, p] of active)
     if (!visible.has(n)) {
@@ -340,6 +355,6 @@ function render() {
       active.delete(n);
     }
   requestDetail();
+  drawField();
   updateBar();
-  if (unfinished && !flight) fadeFrame = requestAnimationFrame(render);
 }

@@ -151,28 +151,27 @@ const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/i
         fade.during[2] > fade.before[2],
     );
     assert.deepEqual(fade.after, fade.before);
-    // Stop between two levels. Every partially exposed portrait and
-    // secondary label must finish fading while position stays fixed.
+    // Pausing midway must never silently undo or advance a reveal.
     for (const z of [1.04, 1.69, 1.04]) {
       const before = await p.evaluate((z) => {
         const m = chart.points.get(names.mammals);
         cam = { x: m.x, y: m.y, z };
         render();
-        return { ...cam };
+        return {
+          cam,
+          visible: [...active]
+            .map(([n, p]) => [n.id, p.alpha, p.cap.style.opacity, p.formal?.style.opacity])
+            .sort(),
+        };
       }, z);
-      await p.waitForFunction(() => !fadeFrame && !flight);
+      await p.waitForTimeout(275);
       const settled = await p.evaluate(() => ({
         cam,
-        partial: [...active.values()]
-          .filter(
-            (p) =>
-              p.alpha !== 1 || Object.values(p.point.fades || {}).some((s) => s.value !== 0 && s.value !== 1),
-          )
-          .map((p) => p.n.id),
-        visible: [...active.keys()].map((n) => n.id).sort(),
+        visible: [...active]
+          .map(([n, p]) => [n.id, p.alpha, p.cap.style.opacity, p.formal?.style.opacity])
+          .sort(),
       }));
-      assert.deepEqual(settled.cam, before);
-      assert.deepEqual(settled.partial, []);
+      assert.deepEqual(settled, before);
       if (z === 1.04) {
         if (fade.visible) assert.deepEqual(fade.visible, settled.visible);
         fade.visible = settled.visible;

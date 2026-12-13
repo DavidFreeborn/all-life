@@ -1056,9 +1056,6 @@ header {
   background: #fff;
   color: #10282a;
 }
-#trail .total {
-  font: 500 16px var(--serif);
-}
 #pins .pin.junction:before {
   content: "";
   position: absolute;
@@ -1141,7 +1138,6 @@ header button:enabled:hover,
   background: none;
 }
 #bar #trail .rung small,
-#trail .total,
 #trail .turn,
 #scale {
   color: var(--chalk-muted);
@@ -1191,5 +1187,53 @@ header button:focus-visible,
 @media (max-width: 719px) {
   #chartName {
     max-width: 42vw;
+  }
+}
+
+#collection {
+  z-index: 3;
+  inset: 0;
+}
+#specimens {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  pointer-events: none;
+}
+#specimens:not(:empty) {
+  pointer-events: auto;
+}
+#treePlane,
+#specimens > div {
+  transform-origin: 0 0;
+}
+#specimens .specimen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#specimens .specimen:focus-visible {
+  outline: 2px solid #ffdb83;
+  outline-offset: -2px;
+}
+#indexMap {
+  width: 138px;
+  height: 38px;
+  touch-action: none;
+  cursor: crosshair;
+}
+@media (max-width: 719px) {
+  #indexMap {
+    width: clamp(72px, 29vw, 124px);
+    height: 32px;
+    order: -2;
+  }
+  #indexMap:not([hidden]) + #trail {
+    flex-basis: calc(100% - clamp(72px, 29vw, 124px) - 4px);
   }
 }

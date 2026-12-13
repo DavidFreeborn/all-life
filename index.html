@@ -34,7 +34,7 @@
       crossorigin
     />
     <link rel="preload" href="previews/0.webp" as="image" />
-    <link rel="stylesheet" href="style.css?v=6" />
+    <link rel="stylesheet" href="style.css?v=7" />
     <link rel="stylesheet" href="plates.css" />
     <link rel="stylesheet" href="details.css?v=4" />
     <link rel="stylesheet" href="ancestry.css?v=4" />
@@ -47,7 +47,7 @@
     <script defer src="ranks.js?v=4.2"></script>
     <script defer src="ancestry.js?v=4.2"></script>
     <script defer src="species.js?v=4"></script>
-    <script defer src="previews.js?v=4"></script>
+    <script defer src="previews.js?v=7"></script>
     <script defer src="groupsheets.js?v=4"></script>
     <script defer src="specimens.js?v=6"></script>
     <script defer src="labels.js?v=6"></script>
@@ -61,9 +61,10 @@
     <script defer src="pocket-mammals.js?v=6"></script>
     <script defer src="atlas.js?v=6"></script>
     <script defer src="details.js?v=6"></script>
-    <script defer src="map.js?v=6.1"></script>
-    <script defer src="motion.js?v=6"></script>
-    <script defer src="app.js?v=6"></script>
+    <script defer src="collection.js?v=7"></script>
+    <script defer src="map.js?v=7"></script>
+    <script defer src="motion.js?v=7"></script>
+    <script defer src="app.js?v=7"></script>
   </head>
   <body>
     <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -140,10 +141,12 @@
       <div
         id="plot"
         tabindex="0"
-        aria-label="Tree of life. Select a named group to explore its branches or a portrait for species notes. Scroll to magnify and drag to move. Press slash to find any species or group."
+        aria-label="Tree of life. Select a group to explore its branches or a portrait for notes. Zoom into a group for all its species. Use plus to see the whole collection, drag or press the arrow keys to move and press slash to search."
       >
         <canvas aria-hidden="true"></canvas>
-        <div id="pins"></div>
+        <div id="pins"><div id="treePlane"></div></div>
+        <canvas id="collection" aria-hidden="true" hidden></canvas>
+        <div id="specimens"></div>
 
         <aside id="notes" hidden tabindex="-1" aria-labelledby="noteName"></aside>
       </div>
@@ -154,6 +157,14 @@
         <button id="whole" title="Fit the whole tree (Home)">
           <svg><use href="#fit" /></svg>All life
         </button>
+        <canvas
+          id="indexMap"
+          width="300"
+          height="84"
+          aria-label="Collection overview. Drag to explore, or use the arrow keys to move."
+          title="Drag to move across the collection"
+          hidden
+        ></canvas>
         <div id="trail"></div>
         <div id="pick" role="status" hidden></div>
         <output id="scale" aria-live="off"></output>
@@ -189,10 +200,11 @@
           traditional rank. The path below the chart shows the rank where one is available.
         </p>
         <p>
-          Each drawing shows a selection of species and branches. On smaller screens there are fewer examples.
-          Browse lists the whole illustrated collection for the group. A group’s count includes every
-          illustrated species in its subgroups. Adding the count for birds to the count for reptiles would
-          count each bird twice.
+          Each drawing shows a selection of species and branches. Zoom into a group to see all its illustrated
+          species. Each heading names the closest group in this tree that contains all the portraits below it,
+          up to the next heading in that column. A large group can span several sets of portraits. The space
+          between pictures has no evolutionary scale. A group’s count includes every illustrated species in
+          its subgroups. Adding the count for birds to the count for reptiles would count each bird twice.
         </p>
         <p>
           The chart uses short names where possible. The notes give the scientific name. For branches without

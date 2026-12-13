@@ -176,9 +176,37 @@ function requestDetail() {
     }
   }, 200);
 }
+// Scale determines which details fit. Once the camera rests, complete
+// any partial fade without moving a single branch. If the gesture resumes
+// mid-fade, interpolate from the last painted value towards the next end.
+let fadeFrame, lastScale, lastChart, stoppedAt, settling, unfinished;
+function finishDetail(point, key, raw) {
+  if (raw === 0 || raw === 1 || reduced.matches) {
+    if (point.fades) delete point.fades[key];
+    return Math.round(raw);
+  }
+  const states = (point.fades ??= {});
+  const item = (states[key] ??= { raw, value: raw, from: raw });
+  if (raw !== item.raw) {
+    const remainder = raw < item.raw ? raw / item.raw : (1 - raw) / (1 - item.raw);
+    item.from = raw + (item.value - item.raw) * remainder;
+    item.raw = raw;
+  } else if (!settling) item.from = item.value;
+  item.value = mix(item.from, Math.round(raw), settling);
+  if (settling < 1 && item.value !== Math.round(raw)) unfinished = true;
+  return item.value;
+}
 function render() {
   const k = unit * 2 ** cam.z,
     track = focusNode || hovered || selection;
+  const now = performance.now();
+  if (fadeFrame) cancelAnimationFrame(fadeFrame);
+  fadeFrame = 0;
+  if (lastScale !== k || lastChart !== chart || flight) stoppedAt = now;
+  lastChart = chart;
+  lastScale = k;
+  settling = ramp(55, 210, now - stoppedAt);
+  unfinished = false;
   ctx.clearRect(0, 0, w, h);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -187,9 +215,13 @@ function render() {
   const positions = new Map();
   for (const [n, p] of chart.points) {
     const { x, y } = screen(p);
-    const inscription = p.inscription !== undefined ? ramp(p.inscription, p.inscription + 0.52, cam.z) : 1;
+    const inscription =
+      p.inscription !== undefined
+        ? finishDetail(p, "label", ramp(p.inscription, p.inscription + 0.52, cam.z))
+        : 1;
     const d = (p.baseRadius !== undefined ? mix(p.baseRadius, p.r, inscription) : p.r) * k;
-    const opacity = p.reveal === undefined ? 1 : ramp(p.reveal, p.reveal + 0.31, cam.z);
+    const opacity =
+      p.reveal === undefined ? 1 : finishDetail(p, "branch", ramp(p.reveal, p.reveal + 0.31, cam.z));
     positions.set(p, { x, y, d, opacity, inscription });
   }
   for (const [n, p] of chart.points) {
@@ -259,7 +291,9 @@ function render() {
     const base = p.base * scale;
     if (!n.leaf) cap.style.opacity = inscription;
     const font = n.leaf ? Math.min(base, 27) : Math.min(base, 36);
-    if (p.hint) p.hint.style.opacity = ramp(87, 110, radius) * ramp(0.4, 0.9, cam.z) * inscription;
+    if (p.hint)
+      p.hint.style.opacity =
+        finishDetail(point, "hint", ramp(78, 100, radius) * ramp(0.4, 0.9, cam.z)) * inscription;
     cap.style.fontSize = font + "px";
     if (n.leaf) {
       const [u, v] = vicinity[point.site.side];
@@ -276,11 +310,14 @@ function render() {
         Math.sign(v) * 50 +
         "%)";
       cap.style.textAlign = u > 0 ? "left" : u < 0 ? "right" : "center";
-      cap.style.opacity = ramp(6.2, 10, base);
+      cap.style.opacity = finishDetail(point, "caption", ramp(6.2, 10, base));
     }
     if (p.formal) {
-      const alpha =
-        point.r < 20 ? 0 : n.leaf ? ramp(3.1, 3.95, k) * ramp(0.8, 1.35, cam.z) : ramp(1.35, 2.05, scale);
+      const alpha = finishDetail(
+        point,
+        "latin",
+        point.r < 20 ? 0 : n.leaf ? ramp(3.1, 3.95, k) * ramp(0.8, 1.35, cam.z) : ramp(1.35, 2.05, scale),
+      );
       if (!n.leaf && p.lines > 1) cap.style.fontSize = Math.min(font, radius * (0.55 - 0.13 * alpha)) + "px";
       p.formal.hidden = alpha === 0;
       if (alpha > 0) {
@@ -304,4 +341,5 @@ function render() {
     }
   requestDetail();
   updateBar();
+  if (unfinished && !flight) fadeFrame = requestAnimationFrame(render);
 }

@@ -151,6 +151,33 @@ const site = process.argv[2] || require("url").pathToFileURL(process.cwd() + "/i
         fade.during[2] > fade.before[2],
     );
     assert.deepEqual(fade.after, fade.before);
+    // Stop between two levels. Every partially exposed portrait and
+    // secondary label must finish fading while position stays fixed.
+    for (const z of [1.04, 1.69, 1.04]) {
+      const before = await p.evaluate((z) => {
+        const m = chart.points.get(names.mammals);
+        cam = { x: m.x, y: m.y, z };
+        render();
+        return { ...cam };
+      }, z);
+      await p.waitForFunction(() => !fadeFrame && !flight);
+      const settled = await p.evaluate(() => ({
+        cam,
+        partial: [...active.values()]
+          .filter(
+            (p) =>
+              p.alpha !== 1 || Object.values(p.point.fades || {}).some((s) => s.value !== 0 && s.value !== 1),
+          )
+          .map((p) => p.n.id),
+        visible: [...active.keys()].map((n) => n.id).sort(),
+      }));
+      assert.deepEqual(settled.cam, before);
+      assert.deepEqual(settled.partial, []);
+      if (z === 1.04) {
+        if (fade.visible) assert.deepEqual(fade.visible, settled.visible);
+        fade.visible = settled.visible;
+      }
+    }
     assert(await p.evaluate(() => active.size === document.querySelectorAll("#plot .pin").length));
     await p.emulateMedia({ reducedMotion: "reduce" });
     const legacy = async (id, mode) => {
